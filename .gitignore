@@ -1,0 +1,34 @@
+# secrets — never committed (SOPS-encrypted files are the only exception)
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.agekey
+age.txt
+*credentials*.json
+*.tfvars
+!*.tfvars.example
+
+# terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+
+# python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# dbt
+pipelines/dbt/target/
+pipelines/dbt/dbt_packages/
+pipelines/dbt/logs/
+
+# local data / generated output
+data/
+*.parquet
+*.jsonl.gz
+kubeconfig*

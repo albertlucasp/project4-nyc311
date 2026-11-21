@@ -6,19 +6,30 @@
 
 **Architecture:** A small Python package (`src/nyc311/`) does all the extraction work. It computes a UTC capture window for a logical date, pages through Socrata with **keyset pagination** on `(:updated_at, unique_key)` with a fixed upper bound, retries transient failures, and writes untyped Parquet plus a run summary. The same code runs in two places: nightly in GitHub Actions (window mode) and once locally (baseline mode).
 
-**Tech Stack:** Python 3.12, uv, httpx, pyarrow, tenacity, pytest (httpx `MockTransport` for recorded fixtures), ruff, GitHub Actions (`actions/checkout`, `astral-sh/setup-uv`, `actions/upload-artifact`, all pinned to commit SHAs).
+**Tech Stack:** Python 3.12 (3.14 would also work: on 2026-11-21 every dependency supported it), uv, httpx, pyarrow, tenacity, pytest (httpx `MockTransport` for recorded fixtures), ruff, GitHub Actions (`actions/checkout`, `astral-sh/setup-uv`, `actions/upload-artifact`, all pinned to commit SHAs).
 
 **Spec:** `docs/design/2026-11-14-nyc311-lifecycle-design.md` (sections "Facts probed", "Approach and my calls", "Architecture", Saturday 1 row).
 
-**Execution (mentor mode):** **[A]** = Albert types and runs it. **[C]** = Claude writes boilerplate for Albert to read before he runs anything. `TODO(human)` = Albert writes it and Claude reviews.
+**Execution (mentor mode, updated 2026-11-14):** **Albert writes and runs everything.** **[A]** = Albert does it. **[C]** = Claude *explains* (goal, inputs/outputs, hints, how to check) and reviews; Albert still writes the code. `TODO(human)` = the concept pieces. Exception: Claude writes code only when Albert explicitly asks, followed by an explain-back next session (this happened once, for `scripts/profile_api.py`).
+
+## Status (updated 2026-11-21)
+
+- ✅ Socrata app token registered; first v3 `curl` call works. Albert understands business key vs storage key, report time vs load time, and "rewritten" ≠ "changed".
+- ✅ Task 1 Step 1: `scripts/profile_api.py` written by Claude at Albert's request (run twice on 2026-11-21; see Task 1 results).
+- ✅ 2026-11-21: Task 1 done. Explain-back done, two profiling runs, q5 fixed by Albert; `docs/profiling.md` drafted by Claude on request.
+- ✅ 2026-11-21: findings (b) visibility lag, (e) zombies and (f) clock puzzle explained; Albert's own takeaways: "define an explicit rule" for zombies, and "standardize inside, translate at the boundary" for clocks.
+- ⏭ **Next: Task 2** (the window math in Python is unaffected by puzzle (f)). **Resolve puzzle (f) before Task 3**, where the window is sent to the API.
+- ⚠️ Profiling changed two assumptions. The **04:00 UTC schedule is too early** (rows visible 5.5–7 h after stamp), so revisit the schedule and OVERLAP in Task 2.
+  **Artifact size** may be ~1 GB JSON on rewrite nights, so revisit private vs public and retention after Task 4.
+- 🔁 Switched from the v2.1 `/resource` endpoint to the **v3 query API** (see Global Constraints).
 
 ## Global Constraints
 
-- Dataset: `https://data.cityofnewyork.us/resource/erm2-nwe9.json`. Business key `unique_key` (text). Never rely on `:id` or `:created_at`.
+- Dataset: **v3 query API** `https://data.cityofnewyork.us/api/v3/views/erm2-nwe9/query.json`, sent as one `query=` parameter holding a full SoQL string (`SELECT … WHERE … ORDER BY … LIMIT …`). Title: "311 Service Requests from 2020 to Present" (earliest `created_date` 2020-01-01). Business key `unique_key` (text). Never rely on `:id` or `:created_at`.
 - Selected columns: **all 43 non-system fields except `location`**, plus `:updated_at`, which is stored as `_updated_at`. Raw keeps **every value as a string**; typing happens later, in dbt staging.
 - Capture window for logical date D: `[D−1 04:00Z − OVERLAP, D 04:00Z)`, always in **UTC**, whatever the machine's timezone.
-- Ordering: `$order=:updated_at, unique_key`. Pagination is **keyset**, never `$offset`. The upper bound is fixed before the first page.
-- Page size 50,000 by default. App token from env `SOCRATA_APP_TOKEN`, sent as header `X-App-Token`. It's optional locally and required in Actions.
+- Ordering: `ORDER BY :updated_at, unique_key` inside the query. Pagination is **keyset**, never `OFFSET`. The upper bound is fixed before the first page.
+- Page size 50,000 by default; **the Task 3 live test confirms v3 accepts that `LIMIT`**. If it doesn't, lower `PAGE_SIZE` and note it in a comment. **App token required everywhere** (v3 returns HTTP 403 `authentication_required` without one): env `SOCRATA_APP_TOKEN`, header `X-App-Token`.
 - Raw layout: `data/raw/nyc311/extract_date=YYYY-MM-DD/run_id=<UTC yyyymmddThhmmssZ>/part-00000.parquet` plus `_run.json`. Baseline goes under `data/raw/nyc311/baseline/run_id=…/`.
 - Lineage columns added to every row: `_updated_at`, `_run_id`, `_logical_date`, `_extracted_at`.
 - Capture schedule: cron `0 4 * * *`. Artifact name `raw-nyc311-<D>`, `retention-days: 14`.
@@ -42,26 +53,36 @@
 **Interfaces:**
 - Produces: `docs/profiling.md` with written answers that Tasks 2, 3 and 6 rely on (overlap value, baseline window, artifact size).
 
-- [ ] **Step 1 [C]: write `scripts/profile_api.py`.** Standard library + httpx only. It runs these server-side SoQL aggregates and prints each one as a small table:
+- [x] **Step 1 (done 2026-11-14, written by Claude on request): `scripts/profile_api.py`.** Standard library + httpx only. It runs these server-side SoQL aggregates and prints each one as a small table:
   1. Row count per `:updated_at` value over the last 14 days with `count(*) > 1000` (are there bulk rewrites, how often, and how big?).
   2. Count of `:updated_at` values falling between 02:30 and 04:00 UTC per day (when do the late micro-batches land?).
   3. Status distribution, and non-closed count by `created_date` year.
   4. `closed_date < created_date` count, and future `created_date` count.
   5. `min/max(length(unique_key))`.
   6. Rows in the last full capture window (this sizes the nightly artifact).
-- [ ] **Step 2 [A]: run it.** `uv run --with httpx python scripts/profile_api.py | tee /tmp/profile.txt`. Expected: six tables and no HTTP errors.
-- [ ] **Step 3 [A], TODO(human): write `docs/profiling.md`.** Answer in your own words, citing the numbers:
+- [x] **Step 1b [A]: explain-back** (done 2026-11-21). Albert reads the script top to bottom and explains in his own words what each `q*` function asks the API, and why `soql()` calls `raise_for_status()`. Claude asks questions; no running yet.
+- [x] **Step 2 [A]: run it** (done 2026-11-21, twice; q5 timeout fixed by Albert with `count(distinct)`). `uv run --with httpx python scripts/profile_api.py | tee docs/profiling-output.txt`. Expected: six tables and no HTTP errors.
+- [x] **Step 3 [A], TODO(human): write `docs/profiling.md`** (drafted by Claude at Albert's request on 2026-11-21). Answer in your own words, citing the numbers:
   - (a) Is the bulk rewrite nightly or occasional?
   - (b) What's the latest late micro-batch time you saw?
   - (c) How big will a normal night's capture be?
   - (d) Which data-quality problems will staging have to handle?
   - (e) How many non-closed requests are older than 1 year? These are the "zombies".
-- [ ] **Step 4 [A]: commit.** `git add scripts/profile_api.py docs/profiling.md && git commit -m "docs: API profiling findings"`
+- [x] **Step 4 [A]: commit.** `git add scripts/profile_api.py docs/profiling-output.txt docs/profiling.md && git commit -m "docs: API profiling findings"`
+
+**Task 1 results** (full detail in `docs/profiling.md`):
+- Giant rewrites of ~540k–604k rows on Nov 14, 20 and 21, so they're **probably daily**. The nightly capture will confirm it.
+- Main publish is stamped ~02:32 UTC, with follow-ups up to 03:30 UTC. **Rows became queryable 5.5–7 h after their stamp** → the 04:00 UTC schedule is too early; revisit `CAPTURE_HOUR_UTC` and `OVERLAP` in Task 2.
+- Size: ~1.7 KB/row JSON. Normal night ~10k–26k rows; rewrite night ~600k rows (~1 GB JSON) → revisit artifact retention / private vs public after Task 4.
+- Data quality for staging: 47,595 `closed < created`; 53,937 Closed without `closed_date`; 82,000 `closed_date` set but not Closed; statuses include Unspecified (2,872) and Cancel (1).
+- 227,000 zombie requests still open from 2020–2024 → zombie policy needed (TODO(human) #4).
+- `unique_key`: 23,224,669 rows = 23,224,669 distinct; always 8 chars.
+- **Open puzzle (f):** `:updated_at` filters don't match the printed UTC values (~5 h shift; v2 vs v3 may differ). Resolve before Task 3.
 
 ### Task 2: Package skeleton + capture window
 
 **Files:**
-- Create: `pyproject.toml`, `.python-version` (3.12), `.env.example`, `Makefile`, `src/nyc311/__init__.py`, `src/nyc311/config.py`, `src/nyc311/window.py`, `tests/test_window.py`
+- Create: `pyproject.toml`, `.python-version` (3.12, pinned with `uv python pin 3.12`), `.env.example`, `Makefile`, `src/nyc311/__init__.py`, `src/nyc311/config.py`, `src/nyc311/window.py`, `tests/test_window.py`
 
 **Interfaces:**
 - Produces: `nyc311.config`: `DATASET_URL: str`, `COLUMNS: tuple[str, ...]` (43 names, in schema order), `PAGE_SIZE = 50_000`, `CAPTURE_HOUR_UTC = 4`, `OVERLAP: timedelta`.
@@ -101,14 +122,15 @@
 **Interfaces:**
 - Consumes: `config.COLUMNS`, `config.PAGE_SIZE`, `config.DATASET_URL`.
 - Produces: `nyc311.soql.Cursor = NamedTuple("Cursor", [("updated_at", str), ("unique_key", str)])`.
-- Produces: `nyc311.soql.keyset_where(lower: datetime, upper: datetime, cursor: Cursor | None, extra: str | None = None) -> str`, which returns the SoQL `$where`.
+- Produces: `nyc311.soql.keyset_where(lower: datetime, upper: datetime, cursor: Cursor | None, extra: str | None = None) -> str`, which returns the boolean expression that goes after `WHERE` (without the keyword).
+- Produces: `nyc311.soql.build_query(where: str, page_size: int) -> str` → `SELECT <COLUMNS>, :updated_at WHERE <where> ORDER BY :updated_at, unique_key LIMIT <page_size>`. `fetch_pages` sends it as `params={"query": …}`.
 - Produces: `nyc311.fetch.fetch_pages(client: httpx.Client, lower: datetime, upper: datetime, *, page_size: int = PAGE_SIZE, extra: str | None = None) -> Iterator[list[dict]]`. It yields non-empty pages in order and stops on a short page.
 - Retry policy (tenacity): retry on `httpx.TimeoutException`, `httpx.TransportError`, and status 429/500/502/503/504. Exponential backoff 2→60 s, **6 attempts**, then re-raise.
 
 - [ ] **Step 1 [C]: record the fixture.** `tests/fixtures/page_ties.json` holds 5 rows, where 4 share one `:updated_at` and keys are `'10000001'…'10000005'`. Build it from a real API response, keeping only `unique_key`, `status` and `:updated_at`.
-- [ ] **Step 2 [C]: failing tests** in `tests/test_fetch.py`. They use `httpx.MockTransport` with a fake server that slices the fixture by the request's cursor (the fake parses only the `unique_key > '…'` / `:updated_at` literals it needs):
+- [ ] **Step 2 [C]: failing tests** in `tests/test_fetch.py`. They use `httpx.MockTransport` with a fake server that slices the fixture by the request's cursor (the fake reads the `query` parameter and parses only the `unique_key > '…'` / `:updated_at` literals it needs):
   - `test_ties_across_page_boundary`: `page_size=2` over the fixture yields all 5 keys exactly once, in order, and stops. *(Review Focus 3)*
-  - `test_upper_bound_is_fixed`: every request's `$where` contains the same upper literal, even if a row with a later `:updated_at` "appears" between pages.
+  - `test_upper_bound_is_fixed`: every request's `query` string contains the same upper literal, even if a row with a later `:updated_at` "appears" between pages.
   - `test_retries_then_succeeds`: transport returns 503, 503, then 200 → the page is returned, with 3 requests made. *(Review Focus 2)*
   - `test_gives_up_after_max_attempts`: always 503 → raises after exactly 6 requests. Patch the wait to zero. *(Review Focus 2)*
   - `test_sends_app_token_when_set`: the `X-App-Token` header is present when the env var is set.
@@ -140,6 +162,7 @@
   - `test_writer.py::test_missing_keys_become_null`: a row without `descriptor_2` is written with null there. *(Review Focus 4)*
   - `test_writer.py::test_empty_window_writes_zero_row_file`: an empty pages iterator gives a 0-row file plus `_run.json` with `rows == 0`. *(Review Focus 1)*
   - `test_extract.py::test_window_cli_writes_partition_path`: with a MockTransport, `window --logical-date 2026-11-15` writes `extract_date=2026-11-15/run_id=*/part-00000.parquet`.
+  - `test_extract.py::test_missing_token_exits_1_with_message`: no `SOCRATA_APP_TOKEN` → exit 1, and stderr names the variable (v3 would otherwise answer 403).
   - `test_extract.py::test_failure_exits_1_without_run_json`: transport always 503 (wait patched to zero) → exit 1, no `_run.json`.
 - [ ] **Step 2 [A]: run the tests, expect failure.** `make test` → FAIL.
 - [ ] **Step 3 [C]: implement `writer.py` and `extract.py`.** `run_id` = UTC start time `%Y%m%dT%H%M%SZ`. The baseline's `extra` filter is `status != 'Closed' OR created_date >= '<closed-since>'`, and its window is `[1970-01-01, run start)`.
@@ -163,7 +186,7 @@
 
   Secret: `SOCRATA_APP_TOKEN`.
 
-- [ ] **Step 1 [A]: register a free Socrata app token** (NYC Open Data → Developer Settings). Put it in `.env` locally (gitignored), then confirm with `git check-ignore -v .env`.
+- [ ] **Step 1 [A]: token into `.env`.** The token was already registered on 2026-11-14. Put it in `.env` (gitignored), then confirm with `git check-ignore -v .env`.
 - [ ] **Step 2 [A]: pre-push gate.** Work through the checklist in `CLAUDE.md` "Before the first `git push`":
   - Decide the public wording about the day job.
   - Decide whether to squash history. If yes, Albert gives the explicit go-ahead before Claude proposes the commands.

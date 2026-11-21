@@ -23,6 +23,10 @@ The data source was chosen by Albert: **NYC 311 Service Requests** (Socrata data
 
 ## Facts probed from the live API (2026-11-14)
 
+- Dataset title: **"311 Service Requests from 2020 to Present"**. The earliest `created_date` is 2020-01-01; the
+  2010–2019 requests are a separate dataset that is out of scope (all closed, so they never change).
+- API: the **v3 query endpoint** needs an app token (HTTP 403 without one). The older v2.1
+  `/resource/erm2-nwe9.json` still answers without a token, but the portal documents v3, so v3 is used.
 - **23,138,125 rows.** Statuses: Closed 22.66M, In Progress 289k, Open 98k, Pending 63k,
   Assigned 25k, Started 4.6k, Unspecified 2.9k, Cancel 1.
 - In the last 24h, **545,354 rows** had `:updated_at` bumped, and **432,491 of them were created
@@ -34,6 +38,20 @@ The data source was chosen by Albert: **NYC 311 Service Requests** (Socrata data
   so the **business key is `unique_key`** (a text column).
 - `resolution_action_updated_date` is truncated to the day (`T00:00:00`).
 - **The dataset publishes current state only.** No status history exists publicly.
+
+## Profiling findings (2026-11-21) and what they change
+
+Full detail: `docs/profiling.md`.
+
+| Finding | Changes |
+|---|---|
+| Giant rewrites (~540k–604k rows) on Nov 14, 20, 21; probably daily | `row_hash` change detection is essential, not optional |
+| Rows queryable **5.5–7 h after** their `:updated_at` | capture hour and `OVERLAP` must cover the lag (Task 2) |
+| ~1.7 KB/row JSON; rewrite nights ~600k rows | artifact retention / repo visibility decided after Task 4 measures Parquet |
+| 47,595 negative durations; 53,937 Closed without date; 82,000 dated but not Closed | staging flags and counts these; time-to-close excludes them on purpose |
+| 227,000 requests still open from 2020–2024 | explicit zombie policy for the backlog (TODO(human) #4) |
+| `unique_key` unique, always 8 chars | confirmed as the business key |
+| **Open:** `:updated_at` filters vs printed UTC look ~5 h shifted | must be resolved before Task 3 builds queries |
 
 ## The problem (real, non-fictional)
 
@@ -71,8 +89,8 @@ repo; copied code from any reference; secrets in git.
 - **Python extractor** (`httpx` + `pyarrow`) writing raw **Parquet**, plus a run-metadata table.
 - **Capture runs in GitHub Actions; transformation runs on the laptop.** This was Albert's choice:
   the API only serves current state, so a missed day is lost forever, and the laptop sleeps six
-  days a week. A scheduled workflow runs **daily at 04:00 UTC** (the publisher's micro-batches
-  land until about 02:40 UTC) and uploads raw Parquet as artifacts with **14-day retention**.
+  days a week. A scheduled workflow runs **daily** (04:00 UTC was the first choice, but **profiling on
+  2026-11-21 showed rows become queryable 5.5–7 h after their stamp, so the hour gets revised in Task 2**) and uploads raw Parquet as artifacts with **14-day retention**.
   On Saturday, `make pull-raw` downloads the week's captures. The app token is stored as a
   GitHub Actions secret. Missed or failed days are re-run with `workflow_dispatch` and a
   `logical_date` input. The repo can stay private if Saturday 1's size check shows daily
@@ -113,9 +131,9 @@ repo; copied code from any reference; secrets in git.
 ## Architecture
 
 ```
-Socrata SODA API  erm2-nwe9   (app token, 50k rows/page)
+Socrata v3 query API  /api/v3/views/erm2-nwe9/query.json   (query=SoQL, app token required)
    │  extract: watermark on :updated_at with an overlap window; KEYSET pagination ordered by
-   │           (:updated_at, unique_key), not $offset; resumable; one run per logical date
+   │           (:updated_at, unique_key), not OFFSET; resumable; one run per logical date
    ▼
 RAW   data/raw/nyc311/extract_date=YYYY-MM-DD/run_id=…/part-*.parquet   (immutable, append-only)
       + meta.extract_runs(run_id, logical_date, watermark_from/to, rows, pages, status)

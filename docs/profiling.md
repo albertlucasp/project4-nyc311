@@ -1,0 +1,129 @@
+# Profiling findings (2026-11-21)
+
+Source: NYC 311 Service Requests (Socrata `erm2-nwe9`, "311 Service Requests
+from 2020 to Present"), profiled with `scripts/profile_api.py` against the
+v3 query API. Two runs: **08:57 UTC** and **09:37 UTC**. Raw output from the
+second run is in `docs/profiling-output.txt`; numbers from the first run are
+quoted here where the second run timed out.
+
+Total rows: 23,138,125 on 2026-11-14 → **23,224,669** on 2026-11-21.
+
+---
+
+## (a) Rewrite pattern
+
+**Observed.** On normal days, one publish batch writes roughly **9k–14k rows**.
+Some days are bigger, like 25,763 on Nov 17. Some days have giant batches:
+
+| Batch | First run (08:57) | Second run (09:37) |
+|---|---|---|
+| 2026-11-20 02:32:44 | **540,963** | **10,228** |
+| 2026-11-21 02:33:06 | not visible yet | **604,173** |
+
+Last week (2026-11-14), the live API showed 532,818 rows stamped
+`2026-11-14T02:32:53`. Today only 9,140 rows still carry that stamp.
+
+**Interpretation.** `:updated_at` keeps only the *last* write, so a giant
+rewrite overwrites the previous one's stamps, and earlier batches look
+"small" in hindsight. Giant rewrites happened on Nov 14, Nov 20 and Nov 21.
+They are **probably daily**, but looking back through the API alone can't
+prove it, because a daily rewrite of the same rows would look exactly like
+this. **The nightly capture will settle it.**
+
+**Consequence.** Every per-day count in the 14-day table is a *lower bound*
+on what was written that night.
+
+## (b) When NYC publishes, and when rows become visible
+
+**Observed.**
+- The main batch is stamped around **02:32–02:33 UTC** (09:32 WIB).
+- Follow-up batches are stamped as late as **03:30:10 UTC** (Nov 18).
+- Rows stamped `2026-11-21 02:33:06` and `03:20:50–59` UTC were **not
+  queryable at 08:57 UTC** but were by **09:37 UTC**.
+
+**Interpretation.** Rows can appear in the API **~5.5–7 hours after their
+`:updated_at` stamp**.
+
+**Consequence for capture.** A capture at 04:00 or 05:00 UTC would miss rows
+that aren't visible yet. Because their stamp falls *before* the next window's
+start, the next window would skip them too, so they'd be **lost**. Either the
+capture runs much later, or the window **overlap** (TODO(human) #3) must be
+larger than the visibility lag. Ideally both.
+
+## (c) Size of a normal night
+
+**Observed.** About **1,720–1,747 bytes per row** as JSON.
+
+**Two scenarios, until Task 4 measures it for real.**
+- *No giant rewrite that night:* ~10k–26k rows → ~17–45 MB of JSON.
+- *Giant rewrite (likely daily, see (a)):* ~600k rows → **~1 GB of JSON**.
+
+Parquet will be far smaller, but **if giant rewrites are daily, 14 days of
+artifacts may not fit the 500 MB free artifact storage of a private repo.**
+Decide public vs private (or a shorter retention) after Task 4 measures a
+real night.
+
+## (d) Data-quality problems staging must handle
+
+From the 08:57 run:
+
+| Check | Rows |
+|---|---|
+| `closed_date < created_date` | 47,595 |
+| `status = 'Closed'` but `closed_date` is null | 53,937 |
+| `closed_date` set but status not Closed | 82,000 |
+| `created_date` in the future | 0 |
+
+Statuses: Closed, In Progress, Open, Pending, Assigned, Started,
+**Unspecified (2,872)**, and **Cancel (1)**.
+
+**Consequence.** Time-to-close must exclude, **flag and count**:
+- requests closed without a date, because NULL arithmetic would silently drop them;
+- requests with negative durations.
+
+Status values need a normalisation decision (what "Unspecified" and "Cancel" map to).
+
+## (e) Zombie requests
+
+Non-closed requests by created year (08:57 run): 2020 **57,042** · 2021
+**45,962** · 2022 **36,965** · 2023 **48,485** · 2024 **38,546** · 2025
+**51,537** · 2026 **211,682**.
+
+Non-closed and created **2020–2024: 227,000**. That's a lower bound for
+"older than one year", since part of 2025 also qualifies.
+
+**Consequence.** The backlog metric needs a zombie policy (TODO(human) #4),
+or these requests will dominate the "oldest open" numbers forever.
+
+## Key uniqueness
+
+`unique_key`: **23,224,669 rows = 23,224,669 distinct values**, always
+**8 characters**. Safe to use as the business key. It's also safe to compare
+as text in the keyset predicate *today*. Keep a guard in case longer keys
+ever appear.
+
+## (f) Open puzzle: timestamp comparisons
+
+**Observed** (v2 endpoint, ~09:45 UTC, unless noted):
+
+| Filter | Count |
+|---|---|
+| newest `:updated_at` as printed by the API | `2026-11-21T03:20:59.642Z` |
+| `:updated_at > '2026-11-21T03:00:00Z'` | 0 |
+| `:updated_at > '2026-11-21T03:00:00'` | 0 |
+| `:updated_at > '2026-11-20T22:00:00'` | 0 |
+| `:updated_at > '2026-11-20T21:00:00'` | 618,085 |
+| window `[2026-11-20T04:00, 2026-11-21T04:00)`, **v3, 09:37** | **0** |
+| same window, **v2, ~09:45** | **618,085** |
+
+**Interpretation.**
+- The clock used by `:updated_at` *filters* doesn't match the UTC values the
+  API *prints*. It looks shifted by roughly 5 hours, close to New York time.
+- Adding `Z` to the literal made no difference.
+- v2 and v3 may also behave differently.
+
+**Not resolved.**
+
+**Consequence.** `capture_window` (Task 2) and the keyset predicate (Task 3)
+are built entirely on these comparisons. **Pin down the exact rule with a
+controlled test against v3 before writing either.**

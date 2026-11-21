@@ -97,11 +97,15 @@ def q4_date_sanity(c: httpx.Client) -> None:
 def q5_key_shape(c: httpx.Client) -> None:
     """Is unique_key really unique, and how long is it? (Matters for the keyset TODO.)"""
     section("5. unique_key shape  -> keyset predicate (Task 3)")
-    r = soql(c, "SELECT min(length(unique_key)) AS mn, max(length(unique_key)) AS mx, count(*) AS n")[0]
-    print(f"  length min={r['mn']}  max={r['mx']}  rows={int(r['n']):,}")
-    dupes = soql(c, "SELECT unique_key, count(*) AS n GROUP BY unique_key HAVING count(*) > 1 LIMIT 5")
-    print(f"  duplicate unique_key values (first 5): {dupes or 'none'}")
-
+    r = soql(
+        c,
+        "SELECT min(length(unique_key)) AS mn, max(length(unique_key)) AS mx, "
+        "count(*) AS n, count(distinct unique_key) AS d",
+    )[0]
+    n, d = int(r["n"]), int(r["d"])          # numbers come back as text, so convert
+    print(f"  length min={r['mn']}  max={r['mx']}")
+    print(f"  rows={n:,}  distinct keys={d:,}")
+    print("  unique ✅" if n == d else f"  NOT unique: {n - d:,} extra rows")
 
 def q6_nightly_size(c: httpx.Client) -> None:
     """How big is one night's capture window? This sizes the GitHub Actions artifact."""

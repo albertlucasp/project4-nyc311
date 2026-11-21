@@ -40,22 +40,35 @@ All batches with more than 1,000 rows:
 ==============================================================================
 3. Status distribution, and non-closed requests by created year  -> (e)
 ==============================================================================
-  Closed          22,732,949
-  In Progress        293,407
-  Open               103,593
-  Pending             63,507
-  Assigned            24,998
-  Started              3,342
-  Unspecified          2,872
+  Closed          22,720,571
+  In Progress        288,375
+  Open               105,710
+  Pending             63,478
+  Assigned            25,258
+  Started              4,527
+  Unspecified          2,870
   Cancel                   1
 
   non-closed requests by created year:
-  !! q3_status failed: The read operation timed out
+    2020      57,042
+    2021      45,962
+    2022      36,965
+    2023      48,485
+    2024      39,372
+    2025      52,179
+    2026     211,715
+
+profiled at 2026-11-21T10:09:03Z
 
 ==============================================================================
 4. Date sanity  -> (d)
 ==============================================================================
-  !! q4_date_sanity failed: The read operation timed out
+  closed_date < created_date                      47,595
+  created_date in the future                           0
+  status Closed but closed_date null              53,937
+  closed_date set but status not Closed           81,995
+
+profiled at 2026-11-21T10:06:33Z
 
 ==============================================================================
 5. unique_key shape  -> keyset predicate (Task 3)

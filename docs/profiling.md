@@ -150,3 +150,26 @@ reads during a publish, not a timezone rule.
   rows fetched, failing loudly on a mismatch).
 - One v3 call returned a transient **HTTP 400**, and the identical query succeeded on 3 retries,
   so retries are needed.
+
+## API latency and caching (measured 2026-12-05)
+
+Five v3 queries were sent in parallel against the window `[2026-12-03T04:00, 2026-12-04T04:00)`
+(547,982 rows), each with a 600 s timeout:
+
+| Query | Time |
+|---|---|
+| `count(*)` of the window | 69.9 s |
+| page query identical to one sent ~1 h earlier | **2.0 s (cache hit)** |
+| `ORDER BY :updated_at, unique_key LIMIT 3` | 19.6 s |
+| `ORDER BY :updated_at LIMIT 3` | 19.5 s |
+| no `ORDER BY`, `LIMIT 3` | 19.7 s |
+
+Earlier the same day, one uncached page query exceeded a 120 s client timeout.
+
+**Conclusions.**
+- `ORDER BY :updated_at, unique_key` adds **no** measurable cost. Keyset ordering is fine.
+- Uncached requests took ~20 s each, and one exceeded 120 s. The extractor needs a generous
+  client timeout (~300 s) plus retries.
+- **v3 caches identical query strings.** Keyset pages differ per cursor, so it's harmless there,
+  but a repeated `count(*)` used for reconciliation can return a stale cached value. Make
+  verification queries unique, or compare against the rows fetched in the same run.

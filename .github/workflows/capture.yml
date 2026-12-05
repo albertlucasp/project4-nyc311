@@ -1,0 +1,46 @@
+# Nightly NYC 311 capture: runs `python -m nyc311.extract` on GitHub's servers and keeps the
+# result (Parquet + _run.json receipt) as a downloadable "artifact" for 14 days.
+name: nightly-capture
+
+on:
+  schedule:
+    - cron: "0 12 * * *"
+  workflow_dispatch: # adds a "Run workflow" button in the Actions tab, for manual runs and re-runs
+    inputs:
+      logical_date:
+        description: "Date to capture (YYYY-MM-DD). Leave empty for today (UTC)."
+        required: false
+
+# Never run two captures of the same date at once.
+concurrency:
+  group: capture-${{ inputs.logical_date || 'scheduled' }}
+  cancel-in-progress: false
+
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90 # a big night took ~16 min on the laptop; 90 leaves room for a slow API
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+
+      - name: Install the exact locked environment
+        run: uv sync --frozen
+
+      - name: Capture one night
+        env:
+          SOCRATA_APP_TOKEN: ${{ secrets.SOCRATA_APP_TOKEN }}
+          INPUT_DATE: ${{ inputs.logical_date }} # passed via env, never pasted into the script text
+        run: |
+          D="${INPUT_DATE:-$(date -u +%F)}"
+          echo "LOGICAL_DATE=$D" >> "$GITHUB_ENV"
+          uv run python -m nyc311.extract --logical-date "$D"
+
+      - name: Keep the files as an artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: raw-nyc311-${{ env.LOGICAL_DATE }}
+          path: data/raw
+          retention-days: 14
+          if-no-files-found: error

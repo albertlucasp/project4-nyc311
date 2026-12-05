@@ -66,7 +66,10 @@ market baseline to beat; production patterns from Albert's day job (reference on
   file = distinct keys = receipt = live server count.** 13 unit tests + 1 live.
 - **Task 5 nearly done (2026-12-05):** public repo github.com/albertlucasp/project4-nyc311; nightly `capture.yml` (12:00 UTC) + `ci.yml`
   (tests on push) both green. Details in the plan's Task 5 checklist. **Next session:** (1) confirm the first scheduled run on
-  2026-12-06 succeeded (public API: /repos/albertlucasp/project4-nyc311/actions/runs); (2) Task 6: baseline ADR (TODO(human) #6)
+  2026-12-06 succeeded (public API: /repos/albertlucasp/project4-nyc311/actions/runs); (1b) **NYC had NOT published by 2026-12-05
+  12:56 UTC (newest :updated_at was still 2026-12-04T02:46Z), so the Dec 5 capture was correctly EMPTY (0 rows, 2.43 KB). Re-run the workflow
+  manually with logical_date=2026-12-05 once NYC has published, then decide OVERLAP (TODO(human) #3), now urgent because late
+  publishes really happen and rows stamped before a window's end that appear after the run are otherwise lost**; (2) Task 6: baseline ADR (TODO(human) #6)
   + a `baseline` mode in extract.py; (3) README for the public repo (currently empty).
 - Parked: a readiness "sensor" (wait until today's publish is visible), for Saturday 6 / Airflow.
 

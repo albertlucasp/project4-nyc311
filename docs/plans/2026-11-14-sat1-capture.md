@@ -227,6 +227,20 @@
 
 ### Task 5: GitHub repo + nightly capture workflow
 
+> **Task 5: actual progress (2026-12-05).**
+> - [x] Pre-push gate: repo goes **PUBLIC**; the platform draft that described the employer's architecture was deleted; history rewritten
+>       (all commits kept; old CLAUDE.md versions + draft erased), backup `~/project4-history-backup-2026-12-05.bundle`; history scan:
+>       0 employer terms, 0 token, 0 secret patterns
+> - [x] Folder renamed to `~/project/project4-nyc311` (`.venv` rebuilt with `rm -rf .venv && uv sync`)
+> - [x] Public repo **github.com/albertlucasp/project4-nyc311**, pushed over SSH (no `gh` CLI: Albert's choice; use the browser)
+> - [x] Secret `SOCRATA_APP_TOKEN` as a **repository** secret (first try had quotes → 403 → fixed)
+> - [x] `.github/workflows/capture.yml`: cron **`0 12 * * *`** (12:00 UTC, after the ~09:40 UTC visibility), manual button with
+>       `logical_date`, concurrency guard, timeout 90 min, actions pinned to commit SHAs, artifact `raw-nyc311-<D>` kept 14 days
+> - [x] `.github/workflows/ci.yml`: `make test` on every push/PR (first run ✅)
+> - [x] First GitHub capture ✅ (logical date 2026-11-24 by typo; under 10 min on GitHub)
+> - [ ] Today's window (2026-12-05) captured manually (the schedule only starts tomorrow, because the workflow was pushed after 12:00 UTC)
+> - [ ] Check that the first **scheduled** run (2026-12-06 12:00 UTC) appears and succeeds
+
 **Files:**
 - Create: `.github/workflows/capture.yml`
 

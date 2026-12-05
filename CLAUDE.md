@@ -64,8 +64,10 @@ market baseline to beat; production patterns from Albert's day job (reference on
 - **Task 4 DONE (2026-12-05).** writer (fixed 47-col schema), receipt, `extract.py` (`make extract D=YYYY-MM-DD`), progress logging
   (per page, retry WARNINGs, start/end; httpx quieted). **First real capture: D=2026-12-04 → 547,982 rows, 11 pages, 15m51s;
   file = distinct keys = receipt = live server count.** 13 unit tests + 1 live.
-- **Task 5 in progress: the nightly GitHub Actions capture.** Pre-push gate below: **all done 2026-12-05**. Then: `gh repo create`, `SOCRATA_APP_TOKEN` as a GitHub secret, `capture.yml`
-  (schedule: run well after NYC's publish becomes visible, e.g. ~12:00 UTC, not 04:00), one manual run, then check the artifact.
+- **Task 5 nearly done (2026-12-05):** public repo github.com/albertlucasp/project4-nyc311; nightly `capture.yml` (12:00 UTC) + `ci.yml`
+  (tests on push) both green. Details in the plan's Task 5 checklist. **Next session:** (1) confirm the first scheduled run on
+  2026-12-06 succeeded (public API: /repos/albertlucasp/project4-nyc311/actions/runs); (2) Task 6: baseline ADR (TODO(human) #6)
+  + a `baseline` mode in extract.py; (3) README for the public repo (currently empty).
 - Parked: a readiness "sensor" (wait until today's publish is visible), for Saturday 6 / Airflow.
 
 **Before the first `git push` to GitHub (needed for the Actions capture). The repo will be PUBLIC (Albert, 2026-12-05):**

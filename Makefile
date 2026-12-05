@@ -1,4 +1,4 @@
-.PHONY: test, test-live, profile
+.PHONY: test test-live profile extract
 
 test:
 	uv run pytest -q
@@ -7,4 +7,7 @@ test-live:
 	uv run --env-file .env pytest -m live -q
 
 profile:
-	uv run --env-file .env python scripts/profile_api.py
+	uv run --env-file .env python -m scripts.profile_api
+
+extract:
+	uv run --env-file .env python -m nyc311.extract --logical-date $(D)

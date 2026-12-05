@@ -81,7 +81,7 @@
 
 ### Task 2: Package skeleton + capture window
 
-> **Task 2: actual progress (follow this checklist; the original steps below are reference).**
+> **Task 2: DONE (2026-12-05). Actual progress below; the original steps further down are reference only, each annotated with its status.**
 > The plan's steps assumed tests-first with `OVERLAP` decided up front. Reality, adjusted for pacing:
 >
 > - [x] `uv init --package --name nyc311`, Python 3.12, deps `httpx pyarrow tenacity` + dev `pytest ruff` (commits `8a8dba0`, `5483e87`)
@@ -106,7 +106,7 @@
 - Produces: `nyc311.window.capture_window(logical_date: date, overlap: timedelta = OVERLAP) -> tuple[datetime, datetime]`, returning tz-aware UTC `(lower, upper)`.
 - Produces: Make targets `test` (`uv run pytest -q`), `extract D=YYYY-MM-DD`, `baseline SINCE=YYYY-MM-DD`, `profile`.
 
-- [ ] **Step 1 [C]: failing tests** in `tests/test_window.py`:
+- [~] **Step 1 [C]: failing tests** in `tests/test_window.py`. *Status: 1 test written by Albert (Nov 22 bounds); the tz test and both overlap tests are **parked**.*
   ```python
   def test_window_bounds():
       lo, hi = capture_window(date(2026, 11, 15), overlap=timedelta(minutes=30))
@@ -124,13 +124,31 @@
       _, hi1 = capture_window(date(2026, 11, 14)); lo2, _ = capture_window(date(2026, 11, 15))
       assert lo2 < hi1
   ```
-- [ ] **Step 2 [A]: run the tests, expect failure.** `uv sync && make test` → FAIL (`ModuleNotFoundError: nyc311`). Run `uv init --package` first if `pyproject.toml` doesn't exist yet. Add deps with `uv add httpx pyarrow tenacity` and `uv add --dev pytest ruff`; uv pins them in `uv.lock`.
-- [ ] **Step 3 [C]: implement `capture_window` and `config.py`.** `COLUMNS` comes from the Socrata metadata (all non-system fields except `location`).
-- [ ] **Step 4 [A], TODO(human): set `OVERLAP` in `config.py`.** Write a 3-line comment giving the value, the profiling finding it rests on (Task 1, answer b), and what a zero overlap would lose.
-- [ ] **Step 5 [A]: run the tests, expect a pass.** `make test` → 4 passed.
-- [ ] **Step 6 [A]: commit.** `git commit -am "feat: package skeleton and UTC capture window"` (stage the new files first with `git add`).
+- [x] **Step 2 [A]: run the tests, expect failure.** *Status: done.* `uv sync && make test` → FAIL (`ModuleNotFoundError: nyc311`). Run `uv init --package` first if `pyproject.toml` doesn't exist yet. Add deps with `uv add httpx pyarrow tenacity` and `uv add --dev pytest ruff`; uv pins them in `uv.lock`.
+- [x] **Step 3 [C]: implement `capture_window` and `config.py`.** *Status: done (Albert's version; `cutoff` setting replaces `CAPTURE_HOUR_UTC`).* `COLUMNS` comes from the Socrata metadata (all non-system fields except `location`).
+- [~] **Step 4 [A], TODO(human): set `OVERLAP` in `config.py`.** *Status: **parked**, default 0.* Write a 3-line comment giving the value, the profiling finding it rests on (Task 1, answer b), and what a zero overlap would lose.
+- [x] **Step 5 [A]: run the tests, expect a pass.** *Status: `make test` → 1 passed (3 tests parked).*
+- [x] **Step 6 [A]: commit.** *Status: done.* `git commit -am "feat: package skeleton and UTC capture window"` (stage the new files first with `git add`).
 
 ### Task 3: Keyset pagination + retries
+
+> **Task 3: actual path (follow this checklist; the original steps below are reference).**
+> Warm-ups first, one idea each, output before code (pacing rule). Then the code steps, smaller than the original.
+>
+> **Warm-ups (watch, don't code):**
+> - [x] W1. Watch paging: page 1 and page 2 of a real window with `LIMIT 3` + `OFFSET` (the command is in the 2026-12-05 session)
+> - [x] W2. Watch OFFSET break: an offline Python demo where a row arrives between page 1 and page 2, so a row is skipped or repeated
+> - [~] W3. *Skipped by choice (2026-12-05). The idea is folded into C1b.* The fix idea: "continue **after the last row I saw**" instead of "skip N rows" (keyset), tried by hand on the live API
+>
+> **Code (Albert writes; Claude explains and reviews):**
+> - [ ] C1a. `src/nyc311/soql.py`: `keyset_where(lower, upper)`, the window part only (`>= lower AND < upper`), test first in `tests/test_soql.py`
+> - [ ] C1b. Add the `cursor` parameter: "strictly after the last row seen", with ties on `:updated_at` broken by `unique_key`. **TODO(human) #1**
+> - [ ] C1c. `build_query(where, page_size)`: SELECT the 43 COLUMNS + `:updated_at`, ORDER BY `:updated_at, unique_key`, LIMIT
+> - [ ] C2. Unit tests for `keyset_where`/`build_query` (plain string checks, no fake server yet)
+> - [ ] C3. `src/nyc311/fetch.py`: `fetch_pages(...)` loops pages using the cursor from the last row
+> - [ ] C4. Live test: page a busy 2-minute window with `page_size=1000`; distinct keys == server `count(*)`
+> - [ ] C5. Retries (tenacity), shown first by a demo of a failing request, then the retry tests
+> - [ ] C6. Commit
 
 **Files:**
 - Create: `src/nyc311/soql.py`, `src/nyc311/fetch.py`, `tests/test_fetch.py`, `tests/fixtures/page_ties.json`, `tests/test_live.py`

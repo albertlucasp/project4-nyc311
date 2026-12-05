@@ -1,6 +1,6 @@
 from datetime import UTC, datetime
 
-from nyc311.soql import keyset_where
+from nyc311.soql import build_query, keyset_where
 
 
 def test_window_only():
@@ -20,3 +20,10 @@ def test_after_cursor():
         " AND (:updated_at > '2026-12-04T02:33:04.000Z'"
         " OR (:updated_at = '2026-12-04T02:33:04.000Z' AND unique_key > '45307771'))"
     )
+
+
+def test_build_query():
+    q = build_query("X", page_size=5)  # "X" stands in for any WHERE text
+    assert q.startswith("SELECT unique_key, created_date, closed_date, ")
+    assert ", latitude, longitude, :updated_at WHERE X ORDER BY" in q
+    assert q.endswith("ORDER BY :updated_at, unique_key LIMIT 5")

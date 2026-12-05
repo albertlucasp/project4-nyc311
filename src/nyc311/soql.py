@@ -2,6 +2,8 @@
 
 from datetime import datetime
 
+from nyc311.config import COLUMNS
+
 
 def _ts(dt: datetime) -> str:
     """Write a datetime the way SoQL expects it: 2026-12-03T04:00:00 (no microseconds, no timezone)."""
@@ -28,3 +30,11 @@ def keyset_where(
     last_time, last_key = cursor
 
     return f"{window} AND (:updated_at > '{last_time}' OR (:updated_at = '{last_time}' AND unique_key > '{last_key}'))"
+
+
+def build_query(where: str, page_size: int) -> str:
+    """The full SoQL question for ONE page: which columns, which rows (`where`), what order, how many."""
+    
+    columns = ", ".join(COLUMNS)
+
+    return f"SELECT {columns}, :updated_at WHERE {where} ORDER BY :updated_at, unique_key LIMIT {page_size}"

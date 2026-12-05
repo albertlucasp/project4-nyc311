@@ -146,7 +146,7 @@
 > - [x] C1c. `build_query(where, page_size)`: SELECT the 43 COLUMNS + `:updated_at`, ORDER BY `:updated_at, unique_key`, LIMIT
 > - [ ] C2. Unit tests for `keyset_where`/`build_query` (plain string checks, no fake server yet)
 > - [x] C3. `src/nyc311/fetch.py`: `fetch_pages(...)` loops pages using the cursor from the last row
-> - [ ] C4. Live test: page a busy 2-minute window with `page_size=1000`; distinct keys == server `count(*)`
+> - [x] C4. Live test: page a busy 2-minute window with `page_size=1000`; distinct keys == server `count(*)`
 > - [ ] C5. Retries (tenacity), shown first by a demo of a failing request, then the retry tests
 > - [ ] C6. Commit
 

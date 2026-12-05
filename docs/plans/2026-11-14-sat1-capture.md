@@ -192,11 +192,11 @@
 > - [x] P2. `_run.json` next to the Parquet: run_id, window, rows, pages, started/finished
 > - [x] P3. `extract.py`: `python -m nyc311.extract --logical-date D` → window → fetch → write to
 >       `data/raw/nyc311/extract_date=D/run_id=<UTC stamp>/part-00000.parquet`; plus `make extract D=...`
-> - [ ] P3b. Progress logging (Albert's idea during the first real run, which was silent for ~40 min): Python `logging`
+> - [x] P3b. Progress logging (Albert's idea during the first real run, which was silent for ~40 min): Python `logging`
 >       with timestamps. `extract.py` logs start (window) and end (rows, pages, folder); `fetch.py` logs one line per page,
 >       plus a WARNING on every failed attempt before a retry. Logging is switched on only in `main()`, the entry point.
 > - [x] P4. A real run for one day: rows in the file == server count for that window. **2026-12-05: D=2026-12-04 → 547,982 rows, 11 pages, 15m51s; file = distinct keys = receipt = server count; schema exact.**
-> - [ ] P5. Commit
+> - [x] P5. Commit
 > - The `baseline` subcommand moves to Task 6, where it's used.
 
 **Files:**

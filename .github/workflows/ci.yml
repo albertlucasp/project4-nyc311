@@ -1,0 +1,22 @@
+# Runs the unit tests on every push and pull request, so a broken change shows a red X on GitHub.
+# (The live API test is skipped here by the `-m 'not live'` default in pyproject.toml.)
+name: tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+
+      - name: Install the exact locked environment
+        run: uv sync --frozen
+
+      - name: Unit tests
+        run: make test

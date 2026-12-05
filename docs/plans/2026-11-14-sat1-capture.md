@@ -181,6 +181,21 @@
 
 ### Task 4: Parquet writer + `extract` CLI
 
+> **Task 4: actual path (follow this checklist; the original steps below are reference).**
+>
+> **Warm-up (watch):**
+> - [x] P0. Fetch ~12k real rows with `fetch_pages`, save them as JSON and as Parquet, compare the sizes, read the Parquet back (`scripts/demo_parquet.py`)
+>
+> **Code (Albert writes the TODOs; Claude scaffolds and explains):**
+> - [ ] P1. `writer.py`: pages → **one** Parquet file. Every value is a string (typing happens later, in staging); rename `:updated_at` → `_updated_at`;
+>       add `_run_id`, `_logical_date`, `_extracted_at`. Tests: schema is all strings, a missing key becomes null, an empty window gives a 0-row file
+> - [ ] P2. `_run.json` next to the Parquet: run_id, window, rows, pages, started/finished
+> - [ ] P3. `extract.py`: `python -m nyc311.extract --logical-date D` → window → fetch → write to
+>       `data/raw/nyc311/extract_date=D/run_id=<UTC stamp>/part-00000.parquet`; plus `make extract D=...`
+> - [ ] P4. A real run for one day: rows in the file == server count for that window
+> - [ ] P5. Commit
+> - The `baseline` subcommand moves to Task 6, where it's used.
+
 **Files:**
 - Create: `src/nyc311/writer.py`, `src/nyc311/extract.py` (`python -m nyc311.extract`), `tests/test_writer.py`, `tests/test_extract.py`
 

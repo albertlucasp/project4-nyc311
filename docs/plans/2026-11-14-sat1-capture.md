@@ -141,9 +141,9 @@
 > - [~] W3. *Skipped by choice (2026-12-05). The idea is folded into C1b.* The fix idea: "continue **after the last row I saw**" instead of "skip N rows" (keyset), tried by hand on the live API
 >
 > **Code (Albert writes; Claude explains and reviews):**
-> - [ ] C1a. `src/nyc311/soql.py`: `keyset_where(lower, upper)`, the window part only (`>= lower AND < upper`), test first in `tests/test_soql.py`
-> - [ ] C1b. Add the `cursor` parameter: "strictly after the last row seen", with ties on `:updated_at` broken by `unique_key`. **TODO(human) #1**
-> - [ ] C1c. `build_query(where, page_size)`: SELECT the 43 COLUMNS + `:updated_at`, ORDER BY `:updated_at, unique_key`, LIMIT
+> - [x] C1a. `src/nyc311/soql.py`: `keyset_where(lower, upper)`, the window part only (`>= lower AND < upper`), test first in `tests/test_soql.py`
+> - [x] C1b. Add the `cursor` parameter: "strictly after the last row seen", with ties on `:updated_at` broken by `unique_key`. **TODO(human) #1**
+> - [x] C1c. `build_query(where, page_size)`: SELECT the 43 COLUMNS + `:updated_at`, ORDER BY `:updated_at, unique_key`, LIMIT
 > - [ ] C2. Unit tests for `keyset_where`/`build_query` (plain string checks, no fake server yet)
 > - [ ] C3. `src/nyc311/fetch.py`: `fetch_pages(...)` loops pages using the cursor from the last row
 > - [ ] C4. Live test: page a busy 2-minute window with `page_size=1000`; distinct keys == server `count(*)`

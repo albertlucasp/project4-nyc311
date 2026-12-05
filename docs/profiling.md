@@ -127,3 +127,26 @@ ever appear.
 **Consequence.** `capture_window` (Task 2) and the keyset predicate (Task 3)
 are built entirely on these comparisons. **Pin down the exact rule with a
 controlled test against v3 before writing either.**
+
+### (f) Resolved 2026-12-05: the filter uses UTC; the Nov 21 result was a mid-publish artefact
+
+Re-tested outside a publish (v3 with token, and v2):
+
+| Test | Result |
+|---|---|
+| newest printed `:updated_at` | `2026-12-04T02:46:24.999Z` |
+| v3 `:updated_at >= '2026-12-04T02:45:24'` (1 min before the newest) | **12,312**, the expected non-zero |
+| same, with a `Z` suffix | 12,312 (the suffix makes no difference) |
+| v2, same filter | 12,312 (v2 and v3 agree) |
+| same filter, 4–6 h earlier | 547,982 (more rows, as expected) |
+
+**Conclusion.** `:updated_at` filters compare on the same UTC clock the API prints. Nov 21's zeros
+(and the "~5 h shift") were measured while a 600k-row rewrite was becoming visible. They're
+reads during a publish, not a timezone rule.
+
+**Consequences.**
+- `capture_window`'s UTC bounds can be sent as literals with no translation.
+- Capture must run well after the publish is visible, and verify itself (window `count(*)` vs
+  rows fetched, failing loudly on a mismatch).
+- One v3 call returned a transient **HTTP 400**, and the identical query succeeded on 3 retries,
+  so retries are needed.

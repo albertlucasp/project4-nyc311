@@ -90,9 +90,10 @@
 > - [x] `tests/test_window.py`: `test_window_for_nov_22` (overlap 0), passing
 > - [x] `config.py`: `DATASET_URL` (v3 endpoint) + `PAGE_SIZE = 50_000`
 > - [x] `config.py`: `COLUMNS`, the 43 names fetched from the Socrata metadata (all non-`:` fields except `location`); check `len == 43`
-> - [ ] `tests/test_window.py`: add `test_window_is_utc_regardless_of_tz` (Review Focus 5)
-> - [ ] `.env.example` with `SOCRATA_APP_TOKEN=` (empty placeholder; the real token goes in gitignored `.env`)
-> - [ ] `Makefile` with one target, `test: uv run pytest -q` (more targets arrive with the tasks that need them)
+> - [~] `tests/test_window.py`: `test_window_is_utc_regardless_of_tz` **parked 2026-12-05**. The code is already UTC-safe
+>       (`tzinfo=UTC`); this test is a regression guard. Revisit as a hands-on drill (break it, see the 7-hour shift).
+> - [x] `.env.example` with `SOCRATA_APP_TOKEN=` (empty); the real token is in gitignored `.env`, loaded via `uv run --env-file .env` (commit `056739a`)
+> - [x] `Makefile` with `test` and `profile` targets (commit `32e7883`). Small fix pending: line 1 should read `.PHONY: test profile`
 > - [ ] commit
 > - [~] `OVERLAP` value: **parked** (default 0). It returns as TODO(human) #3 when choosing a value matters
 >       (Task 5, before the nightly job runs for real)

@@ -25,3 +25,7 @@ dev = [
     "pytest>=9.2.0",
     "ruff>=0.17.6",
 ]
+
+[tool.pytest.ini_options]
+markers = ["live: calls the real NYC 311 API (slow, needs SOCRATA_APP_TOKEN); run with `make test-live`"]
+addopts = "-m 'not live'"

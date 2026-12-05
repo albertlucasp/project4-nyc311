@@ -1,0 +1,82 @@
+# project4: nyc311-lifecycle
+
+## What this is
+
+An incremental batch pipeline on **NYC 311 Service Requests** (Socrata `erm2-nwe9`, ~23M rows).
+It captures the dataset daily and **reconstructs the change history the city doesn't publish**:
+status intervals, daily backlog, time to close.
+
+The goal is **mid-level DE fundamentals done properly**, not a platform. A platform is a goal for
+around project 10 (an earlier design draft was deleted on 2026-12-05). Don't pull its components (Kafka, CDC,
+k8s, Spark, Iceberg) into this project.
+
+**Source of truth: `docs/design/2026-11-14-nyc311-lifecycle-design.md`.** Read it before any work.
+
+## How to work on this project
+
+Mentor mode, not delivery mode. Guide, plan, explain, test understanding.
+
+- **Albert writes ALL the code, scripts and boilerplate included.** Claude explains, gives
+  the goal / inputs / outputs / hints / a way to check, and reviews. Read the `[C]` tags in
+  `docs/plans/` as "Claude explains", never "Claude writes". Hand over one command at a time.
+- **Leave `TODO(human)`** on the conceptually interesting piece. The design lists six: the
+  keyset predicate, the `row_hash` columns, the window overlap, the backlog grain, the SCD2 model,
+  and the baseline ADR. Write the scaffolding; don't fill those in.
+- **Test understanding before advancing.** Ask the question that gates the next concept.
+- **Terse by default; go deep on any confusion signal.**
+- **Don't widen scope.** If something belongs to a later project, say so and park it.
+
+## Key facts and decisions (details in the design)
+
+- Capture: **GitHub Actions, nightly** (04:00 UTC was the first choice; **revise in Task 2**, since rows appear 5.5–7 h after their stamp), stateless per logical date, raw Parquet
+  uploaded as artifacts (14-day retention). `make pull-raw` on Saturdays.
+- Raw is written **once per date** and is the only source of truth. Backfill = rebuild from raw,
+  never re-pull the API.
+- `:updated_at` means **"rewritten", not "changed"**. One night bulk-rewrote 532k rows. Real
+  changes are detected by `row_hash`.
+- Warehouse: DuckDB (single writer → Airflow pool of 1; the dashboard reads `serving/` exports).
+- SCD2: an incremental dbt model, **not** `dbt snapshot`.
+- Business key: `unique_key` (text). Socrata system columns are unstable.
+- Clock model: business time ≠ publisher time (`:updated_at`) ≠ processing time.
+- Cut order if time runs short: Streamlit → alerts → sqlfluff. Never cut tests, idempotency or drills.
+
+## References
+
+Joseph Machado's startdataengineering repos for practices; the DE Zoomcamp project list as the
+market baseline to beat; production patterns from Albert's day job (reference only; see
+`CLAUDE.local.md` if present).
+
+## RESUME HERE
+
+**In progress: Saturday 1, Task 2 (package skeleton + capture window).** Plan: `docs/plans/2026-11-14-sat1-capture.md`.
+- Done: Task 1 profiling (`docs/profiling.md`, commits `26e43a5`…). Package skeleton: uv, Python 3.12, deps
+  httpx/pyarrow/tenacity + dev pytest/ruff (commits `8a8dba0`, `5483e87`).
+- 2026-11-21: Albert wrote `src/nyc311/window.py` (`capture_window(logical_date, cutoff=04:00, overlap=0)`) and
+  `tests/test_window.py` (1 test, passing) **himself**. At his request, Claude fixed one line so `overlap` is used.
+  Committed in `c66d878`.
+- He ended the session exhausted. **Overlap did not land** after several explanations. Don't re-explain it at the
+  start of next session; it's only needed for TODO(human) #3 (choosing its value).
+- 2026-12-05: Albert added `config.py` (DATASET_URL, PAGE_SIZE, COLUMNS ×43, verified against the live metadata), `.env.example` +
+  `.env` loaded via `uv run --env-file .env`, and a Makefile (`make test`, `make profile`). All committed. Parked: `.PHONY` "why",
+  the timezone test (and overlap from before); all three are "protection against a bug not met yet" and didn't land in the abstract.
+- **Task 3 progress (2026-12-05):** C1a–C1c (`soql.py`: `keyset_where` with cursor = TODO #1 done by Albert, `build_query`),
+  C3 (`fetch.py`: `fetch_pages` loop), C4 (live test, `make test-live`), C5 (explicit retry loop + fake-server tests). 7 unit tests + 1 live.
+- **Task 4 DONE (2026-12-05).** writer (fixed 47-col schema), receipt, `extract.py` (`make extract D=YYYY-MM-DD`), progress logging
+  (per page, retry WARNINGs, start/end; httpx quieted). **First real capture: D=2026-12-04 → 547,982 rows, 11 pages, 15m51s;
+  file = distinct keys = receipt = live server count.** 13 unit tests + 1 live.
+- **Task 5 in progress: the nightly GitHub Actions capture.** Pre-push gate below: **all done 2026-12-05**. Then: `gh repo create`, `SOCRATA_APP_TOKEN` as a GitHub secret, `capture.yml`
+  (schedule: run well after NYC's publish becomes visible, e.g. ~12:00 UTC, not 04:00), one manual run, then check the artifact.
+- Parked: a readiness "sensor" (wait until today's publish is visible), for Saturday 6 / Airflow.
+
+**Before the first `git push` to GitHub (needed for the Actions capture). The repo will be PUBLIC (Albert, 2026-12-05):**
+- [x] Day-job wording: keep the generic line in the design ("production patterns from my day job, reference only").
+  The platform draft that described the employer's architecture was **deleted** (Albert's choice).
+- [x] History: rewritten with git-filter-repo, **keeping all commits** but erasing every past version of CLAUDE.md and
+  the platform draft (all 4 paths it ever had); 27 → 25 commits. Backup: `~/project4-history-backup-2026-12-05.bundle`.
+- [x] Ignore rules confirmed (`.env`, `CLAUDE.local.md`, `data/`, `serving/`). Secret scan over ALL history (2026-12-05): the Socrata
+  token appears in 0 commits; 0 secret-like patterns; 0 employer/system terms. (A full gitleaks run can join CI later.)
+
+## Parked exercise (comes back when relevant)
+
+Four questions about a CDC runbook (pause source → drain streaming job → redeploy → restart →
+backfill) stay unanswered. They return in the CDC project (~P8). The text is in `CLAUDE.local.md`.

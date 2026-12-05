@@ -147,7 +147,9 @@
 > - [ ] C2. Unit tests for `keyset_where`/`build_query` (plain string checks, no fake server yet)
 > - [x] C3. `src/nyc311/fetch.py`: `fetch_pages(...)` loops pages using the cursor from the last row
 > - [x] C4. Live test: page a busy 2-minute window with `page_size=1000`; distinct keys == server `count(*)`
-> - [ ] C5. Retries (tenacity), shown first by a demo of a failing request, then the retry tests
+> - [x] C5. Retries, done as an **explicit loop** in `_get_page` (Albert found the tenacity decorator unclear, 2026-12-05):
+>       6 tries, waits 2/4/8/16/32 s, `_is_temporary` (Albert) decides; re-raise on permanent error or last try.
+>       Tests in `tests/test_fetch.py` use a fake server (`httpx.MockTransport`) and a no-op `sleep`.
 > - [ ] C6. Commit
 
 **Files:**

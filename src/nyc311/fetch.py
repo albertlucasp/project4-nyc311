@@ -3,8 +3,9 @@
 from collections.abc import Iterator
 from datetime import datetime
 
+import time
+
 import httpx
-from tenacity import retry, retry_if_exception, stop_after_attempt, wait_exponential
 
 from nyc311.config import DATASET_URL, PAGE_SIZE
 from nyc311.soql import build_query, keyset_where
@@ -27,18 +28,26 @@ def _is_temporary(error: BaseException) -> bool:
 
 
 
-@retry(
-    retry=retry_if_exception(_is_temporary),       # only retry errors YOU call temporary
-    stop=stop_after_attempt(6),                     # at most 6 tries in total
-    wait=wait_exponential(multiplier=2, max=60),    # wait 2s, 4s, 8s, ... up to 60s between tries
-    reraise=True,                                   # after the last try, raise the real error (fail loudly)
-)
-def _get_page(client: httpx.Client, query: str) -> list[dict]:
-    """Send one page's question to the API and return its rows, retrying temporary failures."""
-    response = client.get(DATASET_URL, params={"query": query})
-    response.raise_for_status()
-    return response.json()
+MAX_ATTEMPTS = 6  # one first try + up to 5 retries
 
+
+def _get_page(client: httpx.Client, query: str, sleep=time.sleep) -> list[dict]:
+    """Send one page's question to the API and return its rows.
+
+    Temporary failures are retried (up to MAX_ATTEMPTS tries in total, waiting 2s, 4s, 8s, ...
+    between them). Anything else, or a failure on the last try, is raised: the job fails loudly.
+    `sleep` is a parameter only so tests can pass in a sleep that doesn't actually wait.
+    """
+    for attempt in range(1, MAX_ATTEMPTS + 1):  # attempt = 1, 2, ..., 6
+        try:
+            response = client.get(DATASET_URL, params={"query": query})
+            response.raise_for_status()
+            return response.json()  # success: leave the function with the rows
+        except httpx.HTTPError as error:
+            if not _is_temporary(error) or attempt == MAX_ATTEMPTS:
+                raise
+            else:
+                sleep(min(2 ** attempt,60))  # wait 2s, 4s, 8s, 16s, 32s, 60s (max) before retrying
 
 def fetch_pages(
     client: httpx.Client,

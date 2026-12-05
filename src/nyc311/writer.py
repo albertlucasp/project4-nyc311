@@ -1,5 +1,6 @@
 """Write fetched pages to ONE Parquet file with a fixed shape, whatever columns the API happened to send."""
 
+import json
 from collections.abc import Iterable
 from pathlib import Path
 
@@ -48,3 +49,14 @@ def write_parquet(
             rows += len(records)
             pages_written += 1
     return rows, pages_written
+
+
+def write_receipt(path: Path, receipt: dict) -> None:
+    """Save the run's receipt (_run.json) as readable JSON.
+
+    Written LAST, after the Parquet file is complete: a receipt means "this run finished".
+    """
+    # TODO(human): save `receipt` into the file at `path`, as JSON text. Two steps:
+    receipt_text = json.dumps(receipt, indent=2)
+    path.write_text(receipt_text, encoding="utf-8")
+

@@ -1,9 +1,11 @@
 """Writer tests. `tmp_path` is a temporary folder pytest creates for each test and cleans up afterwards."""
 
+import json
+
 import pyarrow.parquet as pq
 
 from nyc311.config import COLUMNS
-from nyc311.writer import SCHEMA, write_parquet
+from nyc311.writer import SCHEMA, write_parquet, write_receipt
 
 # A row shaped like what the API really sends: some columns missing, some unwanted system columns extra.
 API_ROW = {
@@ -55,3 +57,10 @@ def test_empty_night_still_writes_a_file(tmp_path):
     assert (rows, pages) == (0, 0)
     assert table.num_rows == 0
     assert table.schema.equals(SCHEMA)  # same shape, just no rows
+
+
+def test_receipt_is_saved_and_reads_back_the_same(tmp_path):
+    receipt = {"run_id": "20261205T120004Z", "logical_date": "2026-12-05", "rows": 3, "pages": 2}
+    path = tmp_path / "_run.json"
+    write_receipt(path, receipt)
+    assert json.loads(path.read_text()) == receipt  # read the file back: same content

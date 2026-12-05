@@ -81,6 +81,22 @@
 
 ### Task 2: Package skeleton + capture window
 
+> **Task 2: actual progress (follow this checklist; the original steps below are reference).**
+> The plan's steps assumed tests-first with `OVERLAP` decided up front. Reality, adjusted for pacing:
+>
+> - [x] `uv init --package --name nyc311`, Python 3.12, deps `httpx pyarrow tenacity` + dev `pytest ruff` (commits `8a8dba0`, `5483e87`)
+> - [x] `src/nyc311/window.py`: `capture_window(logical_date, cutoff=time(4, 0), overlap=timedelta(0))`, written by Albert.
+>       **Decision:** the 04:00 line lives as `capture_window`'s `cutoff` default, so there's no `CAPTURE_HOUR_UTC` in config (commit `c66d878`)
+> - [x] `tests/test_window.py`: `test_window_for_nov_22` (overlap 0), passing
+> - [x] `config.py`: `DATASET_URL` (v3 endpoint) + `PAGE_SIZE = 50_000`
+> - [x] `config.py`: `COLUMNS`, the 43 names fetched from the Socrata metadata (all non-`:` fields except `location`); check `len == 43`
+> - [ ] `tests/test_window.py`: add `test_window_is_utc_regardless_of_tz` (Review Focus 5)
+> - [ ] `.env.example` with `SOCRATA_APP_TOKEN=` (empty placeholder; the real token goes in gitignored `.env`)
+> - [ ] `Makefile` with one target, `test: uv run pytest -q` (more targets arrive with the tasks that need them)
+> - [ ] commit
+> - [~] `OVERLAP` value: **parked** (default 0). It returns as TODO(human) #3 when choosing a value matters
+>       (Task 5, before the nightly job runs for real)
+
 **Files:**
 - Create: `pyproject.toml`, `.python-version` (3.12, pinned with `uv python pin 3.12`), `.env.example`, `Makefile`, `src/nyc311/__init__.py`, `src/nyc311/config.py`, `src/nyc311/window.py`, `tests/test_window.py`
 

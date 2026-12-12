@@ -64,13 +64,11 @@ market baseline to beat; production patterns from Albert's day job (reference on
 - **Task 4 DONE (2026-12-05).** writer (fixed 47-col schema), receipt, `extract.py` (`make extract D=YYYY-MM-DD`), progress logging
   (per page, retry WARNINGs, start/end; httpx quieted). **First real capture: D=2026-12-04 → 547,982 rows, 11 pages, 15m51s;
   file = distinct keys = receipt = live server count.** 13 unit tests + 1 live.
-- **Task 5 nearly done (2026-12-05):** public repo github.com/albertlucasp/project4-nyc311; nightly `capture.yml` (12:00 UTC) + `ci.yml`
-  (tests on push) both green. Details in the plan's Task 5 checklist. **Next session:** (1) confirm the first scheduled run on
-  2026-12-06 succeeded (public API: /repos/albertlucasp/project4-nyc311/actions/runs); (1b) **NYC had NOT published by 2026-12-05
-  12:56 UTC (newest :updated_at was still 2026-12-04T02:46Z), so the Dec 5 capture was correctly EMPTY (0 rows, 2.43 KB). Re-run the workflow
-  manually with logical_date=2026-12-05 once NYC has published, then decide OVERLAP (TODO(human) #3), now urgent because late
-  publishes really happen and rows stamped before a window's end that appear after the run are otherwise lost**; (2) Task 6: baseline ADR (TODO(human) #6)
-  + a `baseline` mode in extract.py; (3) README for the public repo (currently empty).
+- **Task 5 DONE (2026-12-12).** Week 1 of nightly runs exposed GitHub delays (8–17.5 h) plus run-time dating → most nights empty.
+  Fixed with **OVERLAP = 2 days** (each run covers 3 days; Albert's TODO #3, with his comment in config.py). Rescue runs for 2026-12-07 and
+  2026-12-10 cover Dec 5–10. Findings are in `docs/profiling.md` → "Week 1 of nightly capture".
+- **Next:** Task 6, the baseline (TODO(human) #6 ADR + a `baseline` mode that needs an `extra` filter in keyset_where/fetch_pages), and a README for
+  the public repo (the user skill `write-readme` exists). Check the rescue runs' artifacts.
 - Parked: a readiness "sensor" (wait until today's publish is visible), for Saturday 6 / Airflow.
 
 **Before the first `git push` to GitHub (needed for the Actions capture). The repo will be PUBLIC (Albert, 2026-12-05):**

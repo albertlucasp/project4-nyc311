@@ -173,3 +173,31 @@ Earlier the same day, one uncached page query exceeded a 120 s client timeout.
 - **v3 caches identical query strings.** Keyset pages differ per cursor, so it's harmless there,
   but a repeated `count(*)` used for reconciliation can return a stale cached value. Make
   verification queries unique, or compare against the rows fetched in the same run.
+
+## Week 1 of nightly capture (2026-12-06 → 12-12): what broke, and the fix
+
+**Observed (GitHub Actions run list + NYC batch stamps):**
+
+| Scheduled for (12:00 UTC) | Actually started (UTC) | Delay | Date it captured | Data |
+|---|---|---|---|---|
+| Dec 6 | Dec 6 20:01 | 8 h | Dec 6 | empty |
+| Dec 7 | Dec 8 01:33 | 13.5 h | Dec 8 (wrong day) | empty |
+| Dec 8 | Dec 8 23:17 | 11 h | Dec 8 (again) | 9.24 MB |
+| Dec 9 | Dec 10 02:37 | 14.5 h | Dec 10 (wrong day) | empty |
+| Dec 10 | Dec 11 05:31 | 17.5 h | Dec 11 (wrong day) | empty |
+| Dec 11 | Dec 12 05:27 | 17.5 h | Dec 12 (wrong day) | 7.38 MB |
+
+NYC stamped its batch at 02:30–02:33 UTC **every** day (Dec 4–12), including Dec 5, but the Dec 5 batch was still
+invisible at 13:17 UTC that day (10+ h after its stamp) and appeared later **with its early stamp**.
+
+**Two causes, which compound:**
+1. GitHub's free scheduler started runs 8–17.5 h late, and sometimes after midnight.
+2. With an empty date, the job takes the date from the moment it *starts* (`date -u +%F`), so a run delayed past
+   midnight asks for the next day's (unfinished, unpublished) window, and the intended day is never asked for.
+
+Every run was green: "success" only means "didn't crash", not "collected what was needed".
+
+**Fix (2026-12-12, Albert's choice):** `OVERLAP = timedelta(days=2)`, so each run covers the last **3** days. Every day
+is asked about by 3 runs; duplicates are expected and removed downstream (`row_hash`). This is at-least-once
+capture plus dedup. Rescue runs for logical dates 2026-12-07 and 2026-12-10 cover Dec 5–10 (current state only;
+the in-between states from the missed days are unrecoverable).

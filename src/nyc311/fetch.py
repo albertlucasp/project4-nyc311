@@ -57,6 +57,7 @@ def fetch_pages(
     lower: datetime,
     upper: datetime,
     page_size: int = PAGE_SIZE,
+    extra: str | None = None,
 ) -> Iterator[list[dict]]:
     """Hand out the window's rows one page at a time.
 
@@ -69,7 +70,7 @@ def fetch_pages(
     total = 0
 
     while True:
-        query = build_query(keyset_where(lower, upper, cursor), page_size)
+        query = build_query(keyset_where(lower, upper, cursor, extra), page_size)
         rows = _get_page(client, query)  # one request, with retries
         page_number += 1
         total += len(rows)

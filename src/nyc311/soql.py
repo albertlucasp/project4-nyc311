@@ -14,6 +14,7 @@ def keyset_where(
     lower: datetime,
     upper: datetime,
     cursor: tuple[str, str] | None = None,
+    extra: str | None = None
 ) -> str:
     """The WHERE text for rows in the window [lower, upper), optionally only those AFTER `cursor`.
 
@@ -25,12 +26,15 @@ def keyset_where(
     window = f":updated_at >= '{lo}' AND :updated_at < '{hi}'"
 
     if cursor is None:  # first page: nothing seen yet, so just the window
-        return window
+        where = window
+    else:
+        last_time, last_key = cursor
+        where = f"{window} AND (:updated_at > '{last_time}' OR (:updated_at = '{last_time}' AND unique_key > '{last_key}'))"
 
-    last_time, last_key = cursor
+    if extra is not None:  # baseline only: narrow every page (page 1 included) with the extra filter
+        where += f" AND ({extra})"
 
-    return f"{window} AND (:updated_at > '{last_time}' OR (:updated_at = '{last_time}' AND unique_key > '{last_key}'))"
-
+    return where
 
 def build_query(where: str, page_size: int) -> str:
     """The full SoQL question for ONE page: which columns, which rows (`where`), what order, how many."""

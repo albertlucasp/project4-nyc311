@@ -27,3 +27,10 @@ def test_build_query():
     assert q.startswith("SELECT unique_key, created_date, closed_date, ")
     assert ", latitude, longitude, :updated_at WHERE X ORDER BY" in q
     assert q.endswith("ORDER BY :updated_at, unique_key LIMIT 5")
+
+
+def test_extra_filter_is_wrapped_in_brackets():
+    lower = datetime(2026, 12, 3, 4, 0, tzinfo=UTC)
+    upper = datetime(2026, 12, 4, 4, 0, tzinfo=UTC)
+    where = keyset_where(lower, upper, extra="status != 'Closed' OR created_date >= '2025-01-01'")
+    assert where.endswith(" AND (status != 'Closed' OR created_date >= '2025-01-01')")

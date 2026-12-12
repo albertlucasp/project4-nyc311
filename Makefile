@@ -11,3 +11,9 @@ profile:
 
 extract:
 	uv run --env-file .env python -m nyc311.extract --logical-date $(D)
+
+baseline:
+        uv run --env-file .env python -m nyc311.baseline --since $(SINCE)
+
+pull-raw:
+        uv run python -m nyc311.pull_raw

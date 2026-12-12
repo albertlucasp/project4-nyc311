@@ -11,7 +11,7 @@ from pathlib import Path
 
 import httpx
 
-from nyc311.config import PAGE_SIZE
+from nyc311.config import PAGE_SIZE, OVERLAP
 from nyc311.fetch import fetch_pages
 from nyc311.window import capture_window
 from nyc311.writer import write_parquet, write_receipt
@@ -35,7 +35,7 @@ def run_extract(logical_date: date, out_root: Path = RAW_ROOT, page_size: int = 
     run_id = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")  # e.g. 20261205T120004Z
     folder = out_root / f"extract_date={logical_date}" / f"run_id={run_id}"
 
-    lower, upper = capture_window(logical_date)
+    lower, upper = capture_window(logical_date, overlap=OVERLAP)
     logger.info(f"capture {logical_date}: window{lower:%Y-%m-%dT%H:%M} to {upper:%Y-%m-%dT%H:%M}")
 
     with httpx.Client(headers={"X-App-Token": token}, timeout=300) as client:

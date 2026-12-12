@@ -274,8 +274,8 @@
 - ADR format: Title · Status · Context · Options · Decision · Consequences.
 - Consumes: `python -m nyc311.extract baseline --closed-since D`.
 
-- [ ] **Step 1 [A], TODO(human): write the baseline ADR.** Decide how far back to load **closed** requests (all non-closed requests are always included). Weigh Q1 (time-to-close trends need *some* closed history), laptop time and disk, and the fact that history before capture day can't hold status intervals anyway. Cite your profiling numbers.
-- [ ] **Step 2 [A]: run the baseline.** `make baseline SINCE=<your ADR date>`. Expected: `_run.json` under `data/raw/nyc311/baseline/`, with `rows` ≈ non-closed count (~483k) + closed since your date.
+- [x] **Step 1 [A], TODO(human): write the baseline ADR.** *(2026-12-12: option C, since 2025-01-01.)* Decide how far back to load **closed** requests (all non-closed requests are always included). Weigh Q1 (time-to-close trends need *some* closed history), laptop time and disk, and the fact that history before capture day can't hold status intervals anyway. Cite your profiling numbers.
+- [~] **Step 2 [A]: run the baseline.** *(2026-12-12: chunked by created_date month in `nyc311.baseline`; resume drill passed; 64/84 chunks done, resumes with the same command.)* `make baseline SINCE=<your ADR date>`. Expected: `_run.json` under `data/raw/nyc311/baseline/`, with `rows` ≈ non-closed count (~483k) + closed since your date.
 - [ ] **Step 3 [A]: verify it.** Run `uv run python -c "…"` to count distinct `unique_key` in the baseline file. It must equal `rows` (no duplicates across pages).
 - [ ] **Step 4 [A]: commit.** Only the ADR is committed; `data/` is gitignored. `git add docs/adr && git commit -m "docs: ADR-0001 baseline window" && git push`.
 - [ ] **Step 5 [C]: update `CLAUDE.md` "RESUME HERE"** to Saturday 2. Note the first scheduled capture date and the baseline `run_id`.

@@ -48,7 +48,7 @@ market baseline to beat; production patterns from Albert's day job (reference on
 
 ## RESUME HERE
 
-**In progress: Saturday 1, Task 2 (package skeleton + capture window).** Plan: `docs/plans/2026-11-14-sat1-capture.md`.
+**In progress: Saturday 1 wrap-up (Task 6 baseline finishing) + Saturday 2 started (pull-raw).** Plan: `docs/plans/2026-11-14-sat1-capture.md`.
 - Done: Task 1 profiling (`docs/profiling.md`, commits `26e43a5`…). Package skeleton: uv, Python 3.12, deps
   httpx/pyarrow/tenacity + dev pytest/ruff (commits `8a8dba0`, `5483e87`).
 - 2026-11-21: Albert wrote `src/nyc311/window.py` (`capture_window(logical_date, cutoff=04:00, overlap=0)`) and
@@ -67,8 +67,16 @@ market baseline to beat; production patterns from Albert's day job (reference on
 - **Task 5 DONE (2026-12-12).** Week 1 of nightly runs exposed GitHub delays (8–17.5 h) plus run-time dating → most nights empty.
   Fixed with **OVERLAP = 2 days** (each run covers 3 days; Albert's TODO #3, with his comment in config.py). Rescue runs for 2026-12-07 and
   2026-12-10 cover Dec 5–10. Findings are in `docs/profiling.md` → "Week 1 of nightly capture".
-- **Next:** Task 6, the baseline (TODO(human) #6 ADR + a `baseline` mode that needs an `extra` filter in keyset_where/fetch_pages), and a README for
-  the public repo (the user skill `write-readme` exists). Check the rescue runs' artifacts.
+- **Task 6 nearly done (2026-12-12).** ADR-0001 by Albert (option C: open + closed created since 2025-01-01, ~7.67M rows; humanized by
+  Claude on request). `extra` filter added to keyset_where/fetch_pages. `baseline.py`: one chunk per created_date month (84, 2020-01..2026-12),
+  receipt = tick, re-run skips ticked chunks; Albert wrote `chunk_filter` + `is_done`. **Resume drill passed** (Ctrl+C → re-run skipped done
+  chunks). Full run started 2026-12-12 ~15:30 WIB; 64/84 chunks done when Albert left. Newspaper/shop analogies worked; overlap finally landed.
+- **Saturday 2 started:** `gh` CLI installed + logged in (Albert's choice). `pull_raw.py` (download every unexpired artifact into a fresh temp
+  folder → move run folders into data/raw/nyc311/; Albert wrote the write-once guard). `make pull-raw`; first real run was in progress.
+- **Next session, in order:** (1) finish the baseline: `make baseline SINCE=2025-01-01` resumes; (2) `make pull-raw` twice (2nd = 0 new);
+  **Dec 4/5 artifacts expire 2026-12-19**; run it every Saturday; (3) verify the baseline (plan Task 6 Step 3: distinct keys = rows, total ≈
+  7.67M server count), Albert writes the check; (4) Saturday 2 rest: `meta.extract_runs`, Docker Compose + Airflow skeleton, lint in CI (ruff
+  has 4 import-order findings in old files). (5) **README LAST** (Albert's call, 2026-12-12; the user skill `write-readme` exists).
 - Parked: a readiness "sensor" (wait until today's publish is visible), for Saturday 6 / Airflow.
 
 **Before the first `git push` to GitHub (needed for the Actions capture). The repo will be PUBLIC (Albert, 2026-12-05):**

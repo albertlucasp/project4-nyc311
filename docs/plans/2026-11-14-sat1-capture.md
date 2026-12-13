@@ -275,8 +275,8 @@
 - Consumes: `python -m nyc311.extract baseline --closed-since D`.
 
 - [x] **Step 1 [A], TODO(human): write the baseline ADR.** *(2026-12-12: option C, since 2025-01-01.)* Decide how far back to load **closed** requests (all non-closed requests are always included). Weigh Q1 (time-to-close trends need *some* closed history), laptop time and disk, and the fact that history before capture day can't hold status intervals anyway. Cite your profiling numbers.
-- [~] **Step 2 [A]: run the baseline.** *(2026-12-12: chunked by created_date month in `nyc311.baseline`; resume drill passed; 64/84 chunks done, resumes with the same command.)* `make baseline SINCE=<your ADR date>`. Expected: `_run.json` under `data/raw/nyc311/baseline/`, with `rows` ≈ non-closed count (~483k) + closed since your date.
-- [ ] **Step 3 [A]: verify it.** Run `uv run python -c "…"` to count distinct `unique_key` in the baseline file. It must equal `rows` (no duplicates across pages).
+- [x] **Step 2 [A]: run the baseline.** *(Done 2026-12-13: 84 chunks by created_date month, 2026-12-12 08:25 → 2026-12-13 06:57 UTC, resumed twice via receipts.)*
+- [x] **Step 3 [A]: verify it.** *(2026-12-13, `scripts/verif_baseline.sql` (DuckDB): rows in files = distinct unique_key = sum of receipt rows = **7,681,324**. Live server count for the ADR filter at 07:05 UTC: 7,681,308 (16 fewer: chunks were taken over 22 h, so some old open requests closed after their chunk; the nightly runs record those closures).)*
 - [ ] **Step 4 [A]: commit.** Only the ADR is committed; `data/` is gitignored. `git add docs/adr && git commit -m "docs: ADR-0001 baseline window" && git push`.
 - [ ] **Step 5 [C]: update `CLAUDE.md` "RESUME HERE"** to Saturday 2. Note the first scheduled capture date and the baseline `run_id`.
 

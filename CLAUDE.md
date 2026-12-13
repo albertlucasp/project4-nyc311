@@ -48,7 +48,7 @@ market baseline to beat; production patterns from Albert's day job (reference on
 
 ## RESUME HERE
 
-**In progress: Saturday 1 wrap-up (Task 6 baseline finishing) + Saturday 2 started (pull-raw).** Plan: `docs/plans/2026-11-14-sat1-capture.md`.
+**Saturday 1 DONE (2026-12-13). In progress: Saturday 2 (pull-raw done; next the cancel drill, then Docker Compose + Airflow skeleton).** Plan: `docs/plans/2026-11-14-sat1-capture.md`.
 - Done: Task 1 profiling (`docs/profiling.md`, commits `26e43a5`…). Package skeleton: uv, Python 3.12, deps
   httpx/pyarrow/tenacity + dev pytest/ruff (commits `8a8dba0`, `5483e87`).
 - 2026-11-21: Albert wrote `src/nyc311/window.py` (`capture_window(logical_date, cutoff=04:00, overlap=0)`) and
@@ -73,10 +73,12 @@ market baseline to beat; production patterns from Albert's day job (reference on
   chunks). Full run started 2026-12-12 ~15:30 WIB; 64/84 chunks done when Albert left. Newspaper/shop analogies worked; overlap finally landed.
 - **Saturday 2 started:** `gh` CLI installed + logged in (Albert's choice). `pull_raw.py` (download every unexpired artifact into a fresh temp
   folder → move run folders into data/raw/nyc311/; Albert wrote the write-once guard). `make pull-raw`; first real run was in progress.
-- **Next session, in order:** (1) finish the baseline: `make baseline SINCE=2025-01-01` resumes; (2) `make pull-raw` twice (2nd = 0 new);
-  **Dec 4/5 artifacts expire 2026-12-19**; run it every Saturday; (3) verify the baseline (plan Task 6 Step 3: distinct keys = rows, total ≈
-  7.67M server count), Albert writes the check; (4) Saturday 2 rest: `meta.extract_runs`, Docker Compose + Airflow skeleton, lint in CI (ruff
-  has 4 import-order findings in old files). (5) **README LAST** (Albert's call, 2026-12-12; the user skill `write-readme` exists).
+- **2026-12-13 (Sunday):** baseline finished and **verified**: 7,681,324 rows = distinct keys = receipts (`scripts/verif_baseline.sql`,
+  written by Claude at Albert's request after his first try mixed Parquet and receipt columns). Server now 7,681,308 (16 fewer: 22-h snapshot).
+  `pull-raw` write-once drill passed (1 new, rest skipped). Lint in CI **parked** by Albert ("unnecessary for now"; ruff has 4 import-order findings).
+- **Next, in order:** (1) the cancel drill: dispatch nightly-capture, cancel during page 1, confirm NO artifact (upload step skipped), re-run,
+  `make pull-raw`; (2) Saturday 2: Docker Compose + Airflow skeleton (the big new concept, start fresh); `meta.extract_runs` can be a DuckDB
+  `read_json` over all `_run.json` (Albert now knows read_json); (3) `make pull-raw` every Saturday; (4) **README LAST** (skill `write-readme`).
 - Parked: a readiness "sensor" (wait until today's publish is visible), for Saturday 6 / Airflow.
 
 **Before the first `git push` to GitHub (needed for the Actions capture). The repo will be PUBLIC (Albert, 2026-12-05):**

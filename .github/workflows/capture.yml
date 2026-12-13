@@ -42,5 +42,5 @@ jobs:
         with:
           name: raw-nyc311-${{ env.LOGICAL_DATE }}
           path: data/raw
-          retention-days: 14
+          retention-days: 30
           if-no-files-found: error

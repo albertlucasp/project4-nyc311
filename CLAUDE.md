@@ -29,7 +29,7 @@ Mentor mode, not delivery mode. Guide, plan, explain, test understanding.
 ## Key facts and decisions (details in the design)
 
 - Capture: **GitHub Actions, nightly** (04:00 UTC was the first choice; **revise in Task 2**, since rows appear 5.5–7 h after their stamp), stateless per logical date, raw Parquet
-  uploaded as artifacts (14-day retention). `make pull-raw` on Saturdays.
+  uploaded as artifacts (30-day retention since 2026-12-13). `make pull-raw` on Saturdays.
 - Raw is written **once per run** (own `run_id` folder, never replaced; a date may have several runs) and is the only source of truth. Backfill = rebuild from raw,
   never re-pull the API.
 - `:updated_at` means **"rewritten", not "changed"**. One night bulk-rewrote 532k rows. Real
@@ -80,10 +80,9 @@ market baseline to beat; production patterns from Albert's day job (reference on
   `meta.extract_runs` DONE: a DuckDB **view** in `data/warehouse.duckdb` (schema `meta`) over every nightly `_run.json`
   (`scripts/meta_extract_runs.sql`, Albert wrote the select; start duckdb from the project root, relative paths). Concepts covered:
   ELT, OLTP vs OLAP, table metadata vs run metadata (orchestrator records vs data-level run table).
-- **Next, in order:** (1) the cancel drill: dispatch nightly-capture, cancel during page 1, confirm NO artifact (upload step skipped), re-run,
-  `make pull-raw`; (2) Saturday 2: Docker Compose + Airflow skeleton (the big new concept, start fresh). Docker Desktop is on Windows but
-  **WSL integration is off** (`docker: command not found` in WSL); enable it first. Also: raise artifact `retention-days` 14 → 90 (offered,
-  not done) and a weekly backup copy of `data/raw` (single-copy risk); (3) `make pull-raw` every Saturday; (4) **README LAST** (skill `write-readme`).
+- **Next, in order:** (1) the cancel drill, **postponed by Albert 2026-12-13** ("the safety net is already built"; design says drills are never cut,
+  so offer it as a Saturday warm-up): dispatch nightly-capture, cancel during page 1, confirm NO artifact, re-run, `make pull-raw`; (2) Saturday 2: Docker Compose + Airflow skeleton (the big new concept, start fresh). Docker Desktop is on Windows but
+  **WSL integration is off** (`docker: command not found` in WSL); enable it first. Also: retention raised to 30 days (done); a weekly backup copy of `data/raw` (single-copy risk); (3) `make pull-raw` every Saturday; (4) **README LAST** (skill `write-readme`).
 - Parked: a readiness "sensor" (wait until today's publish is visible), for Saturday 6 / Airflow.
 
 **Before the first `git push` to GitHub (needed for the Actions capture). The repo will be PUBLIC (Albert, 2026-12-05):**

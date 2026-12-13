@@ -47,7 +47,7 @@ Full detail: `docs/profiling.md`.
 |---|---|
 | Giant rewrites (~540k–604k rows) on Nov 14, 20, 21; probably daily | `row_hash` change detection is essential, not optional |
 | Rows queryable **5.5–7 h after** their `:updated_at` | capture hour and `OVERLAP` must cover the lag (Task 2) |
-| ~1.7 KB/row JSON; rewrite nights ~600k rows | artifact retention / repo visibility decided after Task 4 measures Parquet |
+| ~1.7 KB/row JSON; rewrite nights ~600k rows | decided 2026-12-13: repo public; artifacts kept **30 days** (Parquet is 3–28 MB per run, not ~1 GB) |
 | 47,595 negative durations; 53,937 Closed without date; 82,000 dated but not Closed | staging flags and counts these; time-to-close excludes them on purpose |
 | 227,000 requests still open from 2020–2024 | explicit zombie policy for the backlog (TODO(human) #4) |
 | `unique_key` unique, always 8 chars | confirmed as the business key |

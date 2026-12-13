@@ -104,10 +104,15 @@ repo; copied code from any reference; secrets in git.
   most are *never* refreshed by the publisher) plus closed requests in a bounded window. This is
   what the backlog metric starts from. The window size is ADR TODO(human) #6.
 - **Raw is the only source of truth, and everything downstream is rebuildable from it.** Each
-  logical date's raw partition is **written once** and never overwritten. A re-run for the same
-  date is a no-op unless `--force` is passed, because re-extracting later would return different
-  data. "Backfill" therefore means **re-running transforms over captured raw**, never re-pulling
-  the API.
+  **run** writes its own `run_id` folder, and no folder is ever overwritten or replaced (`make pull-raw`
+  skips any run folder already on the laptop). A logical date may have several runs: the 3-day overlap
+  covers each day three times, and rescue runs re-capture missed days. Downstream dedup (`row_hash`)
+  removes the repeats. "Backfill" therefore means **re-running transforms over captured raw**, never
+  re-pulling the API.
+  *Changed 2026-12-13 (Albert):* the first version said "written once per logical date; a re-run is a
+  no-op unless `--force`". Week 1 showed why that can't hold: the GitHub runner starts empty, so it
+  can't see earlier captures, and the rescue runs for Dec 7 and Dec 10 were exactly the re-runs that
+  rule would have blocked. Write-once moved from per date to per run.
 - **SCD2 is an incremental dbt model built from `int_311__changes`, not `dbt snapshot`.** A
   snapshot stamps run time, can't be rebuilt from raw, and turns a replay of an old date into a
   fake change. Writing the incremental model teaches more. Which timestamp `valid_from` should use
@@ -133,7 +138,7 @@ repo; copied code from any reference; secrets in git.
 ```
 Socrata v3 query API  /api/v3/views/erm2-nwe9/query.json   (query=SoQL, app token required)
    │  extract: watermark on :updated_at with an overlap window; KEYSET pagination ordered by
-   │           (:updated_at, unique_key), not OFFSET; resumable; one run per logical date
+   │           (:updated_at, unique_key), not OFFSET; resumable; any number of runs per logical date
    ▼
 RAW   data/raw/nyc311/extract_date=YYYY-MM-DD/run_id=…/part-*.parquet   (immutable, append-only)
       + meta.extract_runs(run_id, logical_date, watermark_from/to, rows, pages, status)
@@ -184,7 +189,7 @@ grain-explicit facts, reconciliation, orchestrated rebuilds and documented decis
 | Sat | Deliverable | Exit check | Drill |
 |---|---|---|---|
 | 1 | Short **profiling** (`docs/profiling.md`): rewrite pattern across 14 days of `:updated_at` batches, daily row volume and Parquet size, key and status sanity. Minimal repo + **stateless extractor** (keyset pagination, fixed upper bound, retries) with unit tests on recorded fixtures + **nightly GitHub Actions capture** + **baseline** pull | first scheduled run uploads an artifact; baseline written under `data/raw/` | — |
-| 2 | `make pull-raw`, raw layout + `meta.extract_runs`, write-once guard, Docker Compose + Airflow skeleton, pre-commit + CI lint/tests | re-running a captured date is a no-op; `--force` is required to overwrite | kill mid-pagination → re-dispatch → no gap or duplicate after dedup |
+| 2 | `make pull-raw`, raw layout + `meta.extract_runs`, write-once guard (per run, in pull-raw), Docker Compose + Airflow skeleton, pre-commit + CI lint/tests | a second `make pull-raw` adds only new run folders and never replaces one (done 2026-12-13) | kill mid-pagination → re-dispatch → no gap or duplicate after dedup |
 | 3 | dbt staging + `row_hash` change detection + current-state model; tests. **Junior-baseline checkpoint.** | a fixture where the same rows reappear unchanged yields **0** changes | — |
 | 4 | SCD2 incremental model + status-interval fact | 7+ captured days; status changes visible as intervals; full rebuild from raw = incremental result | replay an old date → SCD2 unchanged |
 | 5 | Marts + dims + backlog fact (with a zombie-request policy); reconciliation + freshness + source-contract tests | Q1–Q4 answerable in SQL | new upstream column → contract test flags it |

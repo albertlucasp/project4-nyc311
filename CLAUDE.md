@@ -48,7 +48,7 @@ market baseline to beat; production patterns from Albert's day job (reference on
 
 ## RESUME HERE
 
-**Saturday 1 DONE (2026-12-13). In progress: Saturday 2 (pull-raw done; next the cancel drill, then Docker Compose + Airflow skeleton).** Plan: `docs/plans/2026-11-14-sat1-capture.md`.
+**Saturday 1 DONE (2026-12-13). Saturday 2 done except the postponed drill. In progress: Saturday 3, dbt (pulled forward; Airflow moved to Sat 6).** Plan: `docs/plans/2026-11-14-sat1-capture.md`.
 - Done: Task 1 profiling (`docs/profiling.md`, commits `26e43a5`…). Package skeleton: uv, Python 3.12, deps
   httpx/pyarrow/tenacity + dev pytest/ruff (commits `8a8dba0`, `5483e87`).
 - 2026-11-21: Albert wrote `src/nyc311/window.py` (`capture_window(logical_date, cutoff=04:00, overlap=0)`) and
@@ -81,8 +81,12 @@ market baseline to beat; production patterns from Albert's day job (reference on
   (`scripts/meta_extract_runs.sql`, Albert wrote the select; start duckdb from the project root, relative paths). Concepts covered:
   ELT, OLTP vs OLAP, table metadata vs run metadata (orchestrator records vs data-level run table).
 - **Next, in order:** (1) the cancel drill, **postponed by Albert 2026-12-13** ("the safety net is already built"; design says drills are never cut,
-  so offer it as a Saturday warm-up): dispatch nightly-capture, cancel during page 1, confirm NO artifact, re-run, `make pull-raw`; (2) Saturday 2: Docker Compose + Airflow skeleton (the big new concept, start fresh). Docker Desktop is on Windows but
-  **WSL integration is off** (`docker: command not found` in WSL); enable it first. Also: retention raised to 30 days (done); a weekly backup copy of `data/raw` (single-copy risk); (3) `make pull-raw` every Saturday; (4) **README LAST** (skill `write-readme`).
+  so offer it as a Saturday warm-up): dispatch nightly-capture, cancel during page 1, confirm NO artifact, re-run, `make pull-raw`; (2) **Saturday 3 (dbt) pulled forward** (Albert, 2026-12-13): Docker + Airflow moved to Saturday 6, "add tools after pain" (at Sat 6: Docker Desktop's
+  **WSL integration is off**, enable it first). **Sat 3 state:** dbt v2 (`dbt` 2.0.19 = the Fusion engine, proprietary license;
+  Albert chose to keep it 2026-12-13, recorded in the design; `dbt-oss` = Apache 2.0 alternative) in `dbt/` (dbt_project.yml + profiles.yml → data/warehouse.duckdb;
+  run from repo root with `--project-dir dbt --profiles-dir dbt`). `scripts/raw_views.sql` = DuckDB "external tables"
+  `raw.nyc311_baseline` (7,681,324) + `raw.nyc311_nightly`, 47 cols each. Open review items: .gitignore hid dbt/, dbt must leave the
+  capture install path (dependency group), raw views must keep only runs with a receipt. Also: retention raised to 30 days (done); a weekly backup copy of `data/raw` (single-copy risk); (3) `make pull-raw` every Saturday; (4) **README LAST** (skill `write-readme`).
 - Parked: a readiness "sensor" (wait until today's publish is visible), for Saturday 6 / Airflow.
 
 **Before the first `git push` to GitHub (needed for the Actions capture). The repo will be PUBLIC (Albert, 2026-12-05):**

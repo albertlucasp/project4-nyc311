@@ -26,7 +26,7 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
 
       - name: Install the exact locked environment
-        run: uv sync --frozen
+        run: uv sync --frozen --no-group transform
 
       - name: Capture one night
         env:

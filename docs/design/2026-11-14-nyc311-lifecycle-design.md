@@ -85,7 +85,12 @@ repo; copied code from any reference; secrets in git.
 
 - **Local-first, zero cost: DuckDB as the warehouse.** Machado-style fast feedback. Moving to
   BigQuery is a later project. The dbt adapter swap is part of that project's story.
-- **dbt-duckdb** for staging → intermediate → marts; SCD2 as an incremental model (see below).
+- **dbt v2** (the `dbt` package, with its built-in DuckDB adapter) for staging → intermediate → marts; SCD2 as an
+  incremental model (see below). *Changed 2026-12-13 (Albert):* the first version said dbt-duckdb (dbt Core v1). v2 is
+  the new default and gets new features first. It's the free edition under dbt Labs' own license (`dbt-oss` is the
+  Apache 2.0 edition of the same v2). Known v2 DuckDB gaps (dbt#14393): no `external_location` sources and no
+  `materialized='external'`, so raw is exposed as DuckDB views over `read_parquet()` and exports use `COPY`. dbt lives in
+  its own dependency group so the nightly capture never installs it.
 - **Python extractor** (`httpx` + `pyarrow`) writing raw **Parquet**, plus a run-metadata table.
 - **Capture runs in GitHub Actions; transformation runs on the laptop.** This was Albert's choice:
   the API only serves current state, so a missed day is lost forever, and the laptop sleeps six
@@ -130,7 +135,7 @@ repo; copied code from any reference; secrets in git.
   (replace with a SQL/markdown report), then alerts, then sqlfluff. Tests, idempotency and drills
   are never cut.
 - Free **Socrata app token**, kept in `.env` and gitignored. `.env.example` is committed.
-- pytest, ruff, sqlfluff, pre-commit + gitleaks, GitHub Actions CI.
+- pytest, ruff, sqlfluff, pre-commit + gitleaks, GitHub Actions CI. (pre-commit parked 2026-12-13; gitleaks kept as a CI step to add.)
 - Project name: `nyc311-lifecycle` (rename of the directory is optional; it's Albert's call).
 
 ## Architecture
@@ -142,7 +147,7 @@ Socrata v3 query API  /api/v3/views/erm2-nwe9/query.json   (query=SoQL, app toke
    ▼
 RAW   data/raw/nyc311/extract_date=YYYY-MM-DD/run_id=…/part-*.parquet   (immutable, append-only)
       + meta.extract_runs(run_id, logical_date, watermark_from/to, rows, pages, status)
-   ▼   dbt-duckdb
+   ▼   dbt v2 (DuckDB adapter)
 STAGING      stg_311__requests: typed, normalised status/borough, dedup within run
 INTERMEDIATE int_311__changes: row_hash over business columns; keep a row only if its hash
              differs from the last known hash for that unique_key (= real change log)
@@ -189,11 +194,11 @@ grain-explicit facts, reconciliation, orchestrated rebuilds and documented decis
 | Sat | Deliverable | Exit check | Drill |
 |---|---|---|---|
 | 1 | Short **profiling** (`docs/profiling.md`): rewrite pattern across 14 days of `:updated_at` batches, daily row volume and Parquet size, key and status sanity. Minimal repo + **stateless extractor** (keyset pagination, fixed upper bound, retries) with unit tests on recorded fixtures + **nightly GitHub Actions capture** + **baseline** pull | first scheduled run uploads an artifact; baseline written under `data/raw/` | — |
-| 2 | `make pull-raw`, raw layout + `meta.extract_runs`, write-once guard (per run, in pull-raw), Docker Compose + Airflow skeleton, pre-commit + CI lint/tests | a second `make pull-raw` adds only new run folders and never replaces one (done 2026-12-13) | kill mid-pagination → re-dispatch → no gap or duplicate after dedup |
+| 2 | `make pull-raw`, raw layout + `meta.extract_runs`, write-once guard (per run, in pull-raw), ~~Docker Compose + Airflow skeleton~~ (moved to Sat 6, 2026-12-13: nothing to orchestrate before dbt exists), ~~pre-commit + CI lint~~ (parked 2026-12-13); CI tests ✅ (`ci.yml`); gitleaks still open as its own item | a second `make pull-raw` adds only new run folders and never replaces one (done 2026-12-13) | kill mid-pagination → re-dispatch → no gap or duplicate after dedup |
 | 3 | dbt staging + `row_hash` change detection + current-state model; tests. **Junior-baseline checkpoint.** | a fixture where the same rows reappear unchanged yields **0** changes | — |
 | 4 | SCD2 incremental model + status-interval fact | 7+ captured days; status changes visible as intervals; full rebuild from raw = incremental result | replay an old date → SCD2 unchanged |
 | 5 | Marts + dims + backlog fact (with a zombie-request policy); reconciliation + freshness + source-contract tests | Q1–Q4 answerable in SQL | new upstream column → contract test flags it |
-| 6 | Airflow DAGs `d_1_nyc311_*` for local transforms (pull-raw → dbt build → publish), DuckDB pool, failure alert stub; Streamlit on `serving/` | rebuilding all captured dates from raw is clean; a re-run changes nothing | two writers at once → lock error → explain the pool |
+| 6 | Docker Compose + Airflow (moved here from Sat 2), DAGs `d_1_nyc311_*` for local transforms (pull-raw → dbt build → publish), DuckDB pool, failure alert stub; Streamlit on `serving/` | rebuilding all captured dates from raw is clean; a re-run changes nothing | two writers at once → lock error → explain the pool |
 | 7 | README (problem → architecture → how to run → findings → limits), ADRs, data dictionary, drill logs | a stranger runs it from the README | — |
 
 ## Roadmap after project4 (draft; revisit after each project)

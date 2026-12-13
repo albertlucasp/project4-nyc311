@@ -23,9 +23,9 @@ __pycache__/
 .ruff_cache/
 
 # dbt
-pipelines/dbt/target/
-pipelines/dbt/dbt_packages/
-pipelines/dbt/logs/
+dbt/logs
+dbt/target
+dbt/dbt_packages
 
 # local data / generated output
 data/

@@ -36,3 +36,4 @@ kubeconfig*
 # local-only
 CLAUDE.local.md
 serving/
+*.duckdb

@@ -1,0 +1,7 @@
+sources:
+- name: raw
+  description: NYC 311 raw parquet data
+  schema: raw
+  tables:
+    - name: nyc311_baseline
+    - name: nyc311_nightly

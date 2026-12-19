@@ -1,0 +1,49 @@
+models:
+  - name: stg_311__requests
+    description: >
+      Every capture of every NYC 311 request, typed and tidied. Grain: one row per
+      ticket per capture run (unique_key, _run_id). Baseline and nightly runs stacked.
+    columns:
+      - name: unique_key
+        description: NYC's id for the request (8 characters). Repeats once per run that caught it.
+        data_tests:
+          - not_null
+      - name: created_date
+        description: When the resident filed the request (NYC local time).
+        data_tests:
+          - not_null
+      - name: closed_date
+        description: When the agency closed it (NYC local time). Empty while still open.
+      - name: status
+        description: Request status as published by NYC.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['Open', 'Assigned', 'Started', 'In Progress', 'Pending', 'Closed', 'Cancel', 'Unspecified']
+      - name: borough
+        description: Borough of the incident. NYC's 'Unspecified' becomes NULL, so unknown has one value.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['BRONX', 'BROOKLYN', 'MANHATTAN', 'QUEENS', 'STATEN ISLAND']
+      - name: _updated_at
+        description: When the open-data portal last re-wrote this row (publisher clock). Re-written does not mean changed.
+        data_tests:
+          - not_null
+      - name: _run_id
+        description: The capture run that fetched this row; the UTC time the run started.
+        data_tests:
+          - not_null
+      - name: _logical_date
+        description: The batch this run belongs to (the extract_date folder).
+        data_tests:
+          - not_null
+      - name: _extracted_at
+        description: When our run fetched the row (same moment as _run_id, as a timestamp).
+      - name: is_closed_before_created
+        description: closed_date is earlier than created_date (includes NYC's 1899 placeholder dates).
+      - name: is_closed_without_date
+        description: Status is Closed but closed_date is empty.
+      - name: is_dated_but_not_closed
+        description: closed_date is set but status is not Closed.

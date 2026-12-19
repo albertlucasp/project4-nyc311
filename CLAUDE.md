@@ -87,7 +87,14 @@ market baseline to beat; production patterns from Albert's day job (reference on
   run from repo root with `--project-dir dbt --profiles-dir dbt`). `scripts/raw_views.sql` = DuckDB "external tables"
   `raw.nyc311_baseline` (7,681,324) + `raw.nyc311_nightly`, 47 cols each. Open review items: .gitignore hid dbt/, dbt must leave the
   capture install path (dependency group), raw views must keep only runs with a receipt. Also: retention raised to 30 days (done); a weekly backup copy of `data/raw` (single-copy risk); (3) `make pull-raw` every Saturday; (4) **README LAST** (skill `write-readme`).
-- Parked: a readiness "sensor" (wait until today's publish is visible), for Saturday 6 / Airflow.
+- Parked: a readiness "sensor" (wait until today's publish is visible), for Saturday 6 / Airflow. Evidence: runs that started
+  ~05:30 UTC got exact page multiples (`20261212T052716Z` = 100,000; `20261216T054152Z` = 50,000) while later runs of the same
+  window got ~144k. Overlap recovered the rows; no loss.
+- **2026-12-16:** DBeaver (snap, inside WSL) connected to the warehouse; disconnect before `dbt build` (DuckDB: one writer, no other
+  process). Grain decided with Albert: `stg_311__requests` = one row per `(unique_key, _run_id)`. Clocks + batch vs run landed via his
+  own Dec 12 rescue runs. **`stg_311__requests` + `_models.yml` + unique-per-run test written by Claude at Albert's request** (his union
+  start, project1 style); his `tests/check_schema.sql` (baseline vs nightly columns) had a trailing `;`, removed. `dbt build`: 11/11 pass,
+  9,655,998 rows. **Next session opens with his explain-back of that model** (why each cast, why borough 'Unspecified' → NULL, the 3 flags).
 
 **Before the first `git push` to GitHub (needed for the Actions capture). The repo will be PUBLIC (Albert, 2026-12-05):**
 - [x] Day-job wording: keep the generic line in the design ("production patterns from my day job, reference only").

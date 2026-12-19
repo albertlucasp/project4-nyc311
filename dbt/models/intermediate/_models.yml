@@ -1,0 +1,27 @@
+models:
+  - name: int_311__changes
+    description: >
+      The real change log of every NYC 311 request. One row per version of a ticket:
+      its first capture, plus every later capture whose row_hash differs from the
+      ticket's previous capture. Captures where Socrata re-wrote the row but nothing
+      changed are dropped.
+    columns:
+      - name: unique_key
+        description: NYC's id for the request.
+        data_tests:
+          - not_null
+      - name: _run_id
+        description: The capture run where this version was first seen.
+        data_tests:
+          - not_null
+      - name: row_hash
+        description: >
+          md5 fingerprint of NYC's 43 business columns (NULLs written as '<null>').
+          Leaves out our capture columns (_updated_at, _run_id, _logical_date,
+          _extracted_at) and the staging flags, so a re-write alone never changes it.
+        data_tests:
+          - not_null
+      - name: previous_hash
+        description: >
+          row_hash of the same ticket's previous capture, ordered by _run_id.
+          NULL on the ticket's first capture.

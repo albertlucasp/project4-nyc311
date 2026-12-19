@@ -95,6 +95,12 @@ market baseline to beat; production patterns from Albert's day job (reference on
   own Dec 12 rescue runs. **`stg_311__requests` + `_models.yml` + unique-per-run test written by Claude at Albert's request** (his union
   start, project1 style); his `tests/check_schema.sql` (baseline vs nightly columns) had a trailing `;`, removed. `dbt build`: 11/11 pass,
   9,655,998 rows. **Next session opens with his explain-back of that model** (why each cast, why borough 'Unspecified' → NULL, the 3 flags).
+- **2026-12-19 (Sat 3):** explain-back of staging done (casts, one NULL for unknown, flag vs delete). Views = stored recipes, data stays in
+  `data/raw` (landed via the BigQuery external-table comparison). **`int_311__changes` written by Albert** (TODO #2 done: 43 NYC columns,
+  NULL-safe `coalesce(cast(x as varchar), '<null>')`, `lag()` per ticket by `_run_id`): 10,430,353 captures → 7,804,412 rows = 7,737,524 first
+  captures + **66,888 real changes** (~2.4% of nightly rows). yml + 3 unit tests written by Claude at his request (unchanged → 1 row; real change
+  kept; tickets never compared across, verified to fail without `partition by`). **Exit check met.** Next: the current-state model (latest version
+  per ticket); then Sat 4 SCD2. DBeaver: if WSLg acts up, `wsl --shutdown` (two dashes) + `GDK_BACKEND=x11 dbeaver-ce`.
 
 **Before the first `git push` to GitHub (needed for the Actions capture). The repo will be PUBLIC (Albert, 2026-12-05):**
 - [x] Day-job wording: keep the generic line in the design ("production patterns from my day job, reference only").

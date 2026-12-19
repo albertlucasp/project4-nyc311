@@ -1,0 +1,45 @@
+# Unit tests for int_311__changes: a few hand-made captures in, the expected change log out.
+# Columns left out of a row are NULL in every row, so they never change the hash.
+
+unit_tests:
+  - name: unchanged_repeats_are_dropped
+    description: A ticket captured 3 times without any change keeps only its first capture.
+    model: int_311__changes
+    given:
+      - input: ref('stg_311__requests')
+        rows:
+          - {unique_key: 'A', _run_id: '20261201T000000Z', status: 'Open'}
+          - {unique_key: 'A', _run_id: '20261202T000000Z', status: 'Open'}
+          - {unique_key: 'A', _run_id: '20261203T000000Z', status: 'Open'}
+    expect:
+      rows:
+        - {unique_key: 'A', _run_id: '20261201T000000Z'}
+
+  - name: a_real_change_is_kept
+    description: Open, then Closed, then Closed again keeps the first capture and the change; the repeat is dropped.
+    model: int_311__changes
+    given:
+      - input: ref('stg_311__requests')
+        rows:
+          - {unique_key: 'B', _run_id: '20261201T000000Z', status: 'Open'}
+          - {unique_key: 'B', _run_id: '20261202T000000Z', status: 'Closed', closed_date: '2026-12-01 14:00:00'}
+          - {unique_key: 'B', _run_id: '20261203T000000Z', status: 'Closed', closed_date: '2026-12-01 14:00:00'}
+    expect:
+      rows:
+        - {unique_key: 'B', _run_id: '20261201T000000Z', status: 'Open'}
+        - {unique_key: 'B', _run_id: '20261202T000000Z', status: 'Closed'}
+
+  - name: tickets_are_compared_only_with_themselves
+    description: Two unchanged tickets captured in the same runs keep one row each; a ticket is never compared with another ticket.
+    model: int_311__changes
+    given:
+      - input: ref('stg_311__requests')
+        rows:
+          - {unique_key: 'C', _run_id: '20261201T000000Z', status: 'Open'}
+          - {unique_key: 'D', _run_id: '20261201T000000Z', status: 'Open'}
+          - {unique_key: 'C', _run_id: '20261202T000000Z', status: 'Open'}
+          - {unique_key: 'D', _run_id: '20261202T000000Z', status: 'Open'}
+    expect:
+      rows:
+        - {unique_key: 'C', _run_id: '20261201T000000Z'}
+        - {unique_key: 'D', _run_id: '20261201T000000Z'}

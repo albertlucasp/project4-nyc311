@@ -48,7 +48,7 @@ market baseline to beat; production patterns from Albert's day job (reference on
 
 ## RESUME HERE
 
-**Saturday 1 DONE (2026-12-13). Saturday 2 done except the postponed drill. In progress: Saturday 3, dbt (pulled forward; Airflow moved to Sat 6).** Plan: `docs/plans/2026-11-14-sat1-capture.md`.
+**Saturdays 1 and 3 DONE (2026-12-13, 2026-12-22). Saturday 2 done except the postponed cancel drill. Next: Saturday 4, SCD2 (Airflow moved to Sat 6).** Plan: `docs/plans/2026-11-14-sat1-capture.md`.
 - Done: Task 1 profiling (`docs/profiling.md`, commits `26e43a5`…). Package skeleton: uv, Python 3.12, deps
   httpx/pyarrow/tenacity + dev pytest/ruff (commits `8a8dba0`, `5483e87`).
 - 2026-11-21: Albert wrote `src/nyc311/window.py` (`capture_window(logical_date, cutoff=04:00, overlap=0)`) and
@@ -101,6 +101,11 @@ market baseline to beat; production patterns from Albert's day job (reference on
   captures + **66,888 real changes** (~2.4% of nightly rows). yml + 3 unit tests written by Claude at his request (unchanged → 1 row; real change
   kept; tickets never compared across, verified to fail without `partition by`). **Exit check met.** Next: the current-state model (latest version
   per ticket); then Sat 4 SCD2. DBeaver: if WSLg acts up, `wsl --shutdown` (two dashes) + `GDK_BACKEND=x11 dbeaver-ce`.
+- **2026-12-22 (Sat 3 finished; junior checkpoint reached):** `marts/fct_service_request` = latest version per ticket, the first real **table**
+  (7,737,524 rows; warehouse.duckdb 268 KB → 1.1 GB). Albert picked the ref and set materialization per folder in `dbt_project.yml`; Claude filled
+  the window + yml at his request (**explain-back owed**: table vs view refresh). `dbt build` 23/23 (3 models, 17 data tests, 3 unit tests) but takes
+  **3m38s**: `int_311__changes` is a view, so its tests and the mart each re-hash 10.4M rows → try it as a table. Not yet pulled: captures of
+  Dec 19–21. Albert wants to finish fast; proposed split (he writes core SQL + DAG, Claude writes yml/tests/Docker), **not confirmed yet**.
 
 **Before the first `git push` to GitHub (needed for the Actions capture). The repo will be PUBLIC (Albert, 2026-12-05):**
 - [x] Day-job wording: keep the generic line in the design ("production patterns from my day job, reference only").

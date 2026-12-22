@@ -1,0 +1,22 @@
+models:
+  - name: fct_service_request
+    description: >
+      Current state of every NYC 311 request. One row per ticket: the latest version
+      in int_311__changes. Stored as a table, so new captures appear only after the
+      next dbt build.
+    columns:
+      - name: unique_key
+        description: NYC's id for the request. One row each, so it is the primary key here.
+        data_tests:
+          - unique
+          - not_null
+      - name: status
+        description: Status in the ticket's latest version.
+        data_tests:
+          - not_null
+      - name: _run_id
+        description: >
+          The capture run where the current version was first seen. Not the last time we
+          captured the ticket; unchanged repeats are dropped in int_311__changes.
+        data_tests:
+          - not_null

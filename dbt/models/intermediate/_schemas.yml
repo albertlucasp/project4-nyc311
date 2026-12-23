@@ -25,3 +25,26 @@ models:
         description: >
           row_hash of the same ticket's previous capture, ordered by _run_id.
           NULL on the ticket's first capture.
+
+  - name: int_311__history
+    description: >
+      SCD2 history of every NYC 311 request. One row per version (same rows as
+      int_311__changes), each with the interval it was true. valid_from is the portal's
+      re-write time of the first capture that showed this version, so the real change
+      happened at or before it (about 2 days earlier in the median, Dec 2026). A ticket's
+      first version starts when we first captured it, not when it really began.
+    columns:
+      - name: unique_key
+        description: NYC's id for the request.
+        data_tests:
+          - not_null
+      - name: valid_from
+        description: When this version was first seen (the portal's re-write time, UTC).
+        data_tests:
+          - not_null
+      - name: valid_to
+        description: The next version's valid_from. NULL while this version is still current.
+      - name: is_current
+        description: True on the ticket's latest version (valid_to is NULL). Exactly one per ticket.
+        data_tests:
+          - not_null

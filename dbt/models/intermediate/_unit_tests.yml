@@ -43,3 +43,18 @@ unit_tests:
       rows:
         - {unique_key: 'C', _run_id: '20261201T000000Z'}
         - {unique_key: 'D', _run_id: '20261201T000000Z'}
+
+  - name: history_intervals_chain
+    description: Each version ends where the next one starts; only the last version is current.
+    model: int_311__history
+    given:
+      - input: ref('int_311__changes')
+        rows:
+          - {unique_key: 'E', _run_id: '20261208T000000Z', status: 'In Progress', _updated_at: '2026-12-08 02:31:00+00'}
+          - {unique_key: 'E', _run_id: '20261212T000000Z', status: 'Closed', _updated_at: '2026-12-12 02:31:00+00'}
+          - {unique_key: 'F', _run_id: '20261204T000000Z', status: 'Closed', _updated_at: '2026-12-04 02:33:00+00'}
+    expect:
+      rows:
+        - {unique_key: 'E', status: 'In Progress', valid_from: '2026-12-08 02:31:00+00', valid_to: '2026-12-12 02:31:00+00', is_current: false}
+        - {unique_key: 'E', status: 'Closed', valid_from: '2026-12-12 02:31:00+00', valid_to: null, is_current: true}
+        - {unique_key: 'F', status: 'Closed', valid_from: '2026-12-04 02:33:00+00', valid_to: null, is_current: true}

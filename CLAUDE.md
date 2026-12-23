@@ -48,7 +48,7 @@ market baseline to beat; production patterns from Albert's day job (reference on
 
 ## RESUME HERE
 
-**Saturdays 1 and 3 DONE (2026-12-13, 2026-12-22). Saturday 2 done except the postponed cancel drill. Next: Saturday 4, SCD2 (Airflow moved to Sat 6).** Plan: `docs/plans/2026-11-14-sat1-capture.md`.
+**Saturdays 1 and 3 DONE (2026-12-13, 2026-12-22). Saturday 2 done except the postponed cancel drill. Saturday 4 (SCD2) built; its pull + replay drill wait for Saturday (see 2026-12-23). Airflow moved to Sat 6.** Plan: `docs/plans/2026-11-14-sat1-capture.md`.
 - Done: Task 1 profiling (`docs/profiling.md`, commits `26e43a5`…). Package skeleton: uv, Python 3.12, deps
   httpx/pyarrow/tenacity + dev pytest/ruff (commits `8a8dba0`, `5483e87`).
 - 2026-11-21: Albert wrote `src/nyc311/window.py` (`capture_window(logical_date, cutoff=04:00, overlap=0)`) and
@@ -111,8 +111,20 @@ market baseline to beat; production patterns from Albert's day job (reference on
   = 7,804,412 versions, 7,737,524 current; 29/29. `fct_request_status_interval` (Albert, gaps-and-islands: running-sum `status_run`; needed 2 review
   rounds, first try had `partition by status`) = 7,793,630 periods; reopen example 69216705 Closed → Assigned → Closed. Claude wrote both models'
   yml + unit tests + rules tests (the interval unit test fails on his first-try bug). Working split in practice: he writes model SQL, Claude yml/tests.
-  Open question to him (unanswered): why 66969985 shows Closed from Dec 4 2026 (first version = first capture, left-censored). Next: incremental
-  `int_311__history` + replay drill; captures Dec 19–22 not yet pulled.
+  Open question to him (unanswered): why 66969985 shows Closed from Dec 4 2026 (first version = first capture, left-censored).
+  Later on Dec 23: **`int_311__history` is now incremental** (merge on `(unique_key, _run_id)`; new versions `_run_id > max(_run_id)` +
+  the current row of affected tickets, `lead()` recomputed). Claude wrote it at his request ("write the full script, then break it down");
+  he removed the PART comments. Breakdown done for the `is_incremental()` filter and the `combined` CTE, shown via `dbt compile`
+  (`dbt/target/compiled/...`). New exit-check test `assert_int_311__history_matches_full_rebuild` (`except all` both ways). Build 36/36, but on
+  data up to Dec 18 only. Open check question (unanswered): drop `where is_current` → wrong or just slower? (just slower).
+  **Saturday (Albert's call: no pull or API outside Saturdays), in this order:** (1) `make pull-raw` (Dec 19–22 artifacts waiting) → `dbt build`:
+  history must actually add rows and the full-rebuild test pass = Sat 4 exit check on new data; (2) replay drill AFTER the pull: fingerprint
+  `select count(*), count(*) filter (where is_current), sum(hash(h)) from main.int_311__history h` (Dec 23: 7804412 / 7737524 /
+  71974426712493824163898389) → `make extract D=2026-12-10` → `dbt build` → same fingerprint = pass; ask his prediction first (rows gained;
+  which model drops them = `int_311__changes`). Why after the pull: the watermark is `max(_run_id)`, so a local run newer than unpulled
+  GitHub runs would hide them if it added any version (the full-rebuild test catches it; fix `--full-refresh`). Teach "late-arriving runs"
+  from that after the drill. (3) Sat 5: dims + `fct_daily_backlog` (TODO #4 grain + zombie policy is his). Parked for Sat 5:
+  `fct_service_request` could become `select * from int_311__history where is_current` (one definition of current; drops the 19.6 s window).
 
 **Before the first `git push` to GitHub (needed for the Actions capture). The repo will be PUBLIC (Albert, 2026-12-05):**
 - [x] Day-job wording: keep the generic line in the design ("production patterns from my day job, reference only").

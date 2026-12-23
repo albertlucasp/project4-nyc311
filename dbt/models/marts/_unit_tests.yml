@@ -1,0 +1,24 @@
+# Unit tests for fct_request_status_interval: hand-made history in, expected status periods out.
+
+unit_tests:
+  - name: same_status_versions_merge_and_reopens_split
+    description: >
+      G changes another column while In Progress, so its two In Progress versions become
+      one period. H goes Closed -> Assigned -> Closed, which must stay three periods.
+    model: fct_request_status_interval
+    given:
+      - input: ref('int_311__history')
+        rows:
+          - {unique_key: 'G', status: 'In Progress', valid_from: '2026-12-01 02:00:00+00', valid_to: '2026-12-03 02:00:00+00', is_current: false}
+          - {unique_key: 'G', status: 'In Progress', valid_from: '2026-12-03 02:00:00+00', valid_to: '2026-12-05 02:00:00+00', is_current: false}
+          - {unique_key: 'G', status: 'Closed', valid_from: '2026-12-05 02:00:00+00', valid_to: null, is_current: true}
+          - {unique_key: 'H', status: 'Closed', valid_from: '2026-12-01 02:00:00+00', valid_to: '2026-12-02 02:00:00+00', is_current: false}
+          - {unique_key: 'H', status: 'Assigned', valid_from: '2026-12-02 02:00:00+00', valid_to: '2026-12-03 02:00:00+00', is_current: false}
+          - {unique_key: 'H', status: 'Closed', valid_from: '2026-12-03 02:00:00+00', valid_to: null, is_current: true}
+    expect:
+      rows:
+        - {unique_key: 'G', status: 'In Progress', status_from: '2026-12-01 02:00:00+00', status_to: '2026-12-05 02:00:00+00', versions: 2}
+        - {unique_key: 'G', status: 'Closed', status_from: '2026-12-05 02:00:00+00', status_to: null, versions: 1}
+        - {unique_key: 'H', status: 'Closed', status_from: '2026-12-01 02:00:00+00', status_to: '2026-12-02 02:00:00+00', versions: 1}
+        - {unique_key: 'H', status: 'Assigned', status_from: '2026-12-02 02:00:00+00', status_to: '2026-12-03 02:00:00+00', versions: 1}
+        - {unique_key: 'H', status: 'Closed', status_from: '2026-12-03 02:00:00+00', status_to: null, versions: 1}

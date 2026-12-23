@@ -20,3 +20,28 @@ models:
           captured the ticket; unchanged repeats are dropped in int_311__changes.
         data_tests:
           - not_null
+
+  - name: fct_request_status_interval
+    description: >
+      How long each NYC 311 request spent in each status. One row per ticket per status
+      period: consecutive versions with the same status are merged into one row, and a
+      ticket that returns to a status gets a new row (Closed -> Assigned -> Closed is 3 rows).
+      Times come from int_311__history, so they mark when the portal published the change,
+      at or after the real change. A ticket's first period starts when we first captured it.
+    columns:
+      - name: unique_key
+        description: NYC's id for the request. Repeats once per status period.
+        data_tests:
+          - not_null
+      - name: status
+        description: The status during this period.
+        data_tests:
+          - not_null
+      - name: status_from
+        description: When this period started (the earliest valid_from of its versions).
+        data_tests:
+          - not_null
+      - name: status_to
+        description: When it ended (the last version's valid_to). NULL while it is the ticket's current status.
+      - name: versions
+        description: Versions of the ticket inside this period. More than 1 means other columns changed while the status stayed the same.

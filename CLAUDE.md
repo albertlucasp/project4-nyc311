@@ -106,6 +106,13 @@ market baseline to beat; production patterns from Albert's day job (reference on
   the window + yml at his request (**explain-back owed**: table vs view refresh). `dbt build` 23/23 (3 models, 17 data tests, 3 unit tests) but takes
   **3m38s**: `int_311__changes` is a view, so its tests and the mart each re-hash 10.4M rows → try it as a table. Not yet pulled: captures of
   Dec 19–21. Albert wants to finish fast; proposed split (he writes core SQL + DAG, Claude writes yml/tests/Docker), **not confirmed yet**.
+- **2026-12-23 (Sat 4 in progress):** intermediate now a table (build 3m38s → ~44s). TODO #5 part 1 done by Albert: `valid_from = _updated_at`
+  (chosen over closed_date, which dates only 55,028 of 66,888 changes, and _extracted_at, +15 h GitHub lag). `int_311__history` (Albert: `lead()`)
+  = 7,804,412 versions, 7,737,524 current; 29/29. `fct_request_status_interval` (Albert, gaps-and-islands: running-sum `status_run`; needed 2 review
+  rounds, first try had `partition by status`) = 7,793,630 periods; reopen example 69216705 Closed → Assigned → Closed. Claude wrote both models'
+  yml + unit tests + rules tests (the interval unit test fails on his first-try bug). Working split in practice: he writes model SQL, Claude yml/tests.
+  Open question to him (unanswered): why 66969985 shows Closed from Dec 4 2026 (first version = first capture, left-censored). Next: incremental
+  `int_311__history` + replay drill; captures Dec 19–22 not yet pulled.
 
 **Before the first `git push` to GitHub (needed for the Actions capture). The repo will be PUBLIC (Albert, 2026-12-05):**
 - [x] Day-job wording: keep the generic line in the design ("production patterns from my day job, reference only").

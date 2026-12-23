@@ -45,3 +45,84 @@ models:
         description: When it ended (the last version's valid_to). NULL while it is the ticket's current status.
       - name: versions
         description: Versions of the ticket inside this period. More than 1 means other columns changed while the status stayed the same.
+
+  - name: fct_daily_backlog
+    description: >
+      Open NYC 311 requests per agency per day, by age bucket (design question Q2).
+      Grain: one row per snapshot_date x agency x age_bucket. A request counts as open on day D
+      when it is in any status except Closed or Cancel at the end of D (midnight New York time).
+      Days run from the first nightly capture to the last fully captured day. Before a request's
+      first captured version, created_date / closed_date decide (counted in open_inferred).
+      Zombie policy: requests open for more than 365 days are kept, in the 'over 1 year' bucket.
+    columns:
+      - name: snapshot_date
+        description: The day being counted, as of its end (midnight New York time).
+        data_tests:
+          - not_null
+      - name: agency
+        description: Agency responsible for the request at that moment (from the version covering the snapshot).
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_agency')
+                field: agency
+      - name: age_bucket
+        description: Days since created_date, on snapshot_date.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['0-7 days', '8-30 days', '31-90 days', '91-365 days', 'over 1 year']
+      - name: is_zombie
+        description: True for the 'over 1 year' bucket. Zombies are counted, never dropped; filter them in the chart, not here.
+      - name: open_requests
+        description: Requests open at the end of snapshot_date.
+        data_tests:
+          - not_null
+      - name: open_inferred
+        description: The part of open_requests decided by the city's own dates, because we had not captured the request yet.
+
+  - name: mon_publisher_rewrites
+    description: >
+      Per day, how many rows the portal re-wrote vs how many really changed (design question Q4).
+      Grain: one row per publisher_day (UTC date of :updated_at), fully captured days only.
+      Dec 4 is the first capture, so every row is first_seen. Dec 5-11 show no changes because the
+      week-1 runs captured those days late: a change is dated by the first capture that shows it,
+      so those changes land on later re-writes (Dec 8 and Dec 12).
+    columns:
+      - name: publisher_day
+        description: UTC date of :updated_at, the publisher clock.
+        data_tests:
+          - unique
+          - not_null
+      - name: rows_rewritten
+        description: Distinct (ticket, :updated_at) pairs captured for that day.
+      - name: rows_changed
+        description: New versions of a ticket we had already seen (row_hash differs from its previous capture).
+      - name: rows_first_seen
+        description: First capture of a ticket; nothing earlier to compare with.
+      - name: rows_unchanged
+        description: Re-written with nothing changed (rows_rewritten - rows_changed - rows_first_seen).
+      - name: pct_changed
+        description: rows_changed as a percentage of rows_rewritten.
+
+  - name: dim_agency
+    description: One row per agency code with its full name (latest seen in any version).
+    columns:
+      - name: agency
+        description: Agency code as published by NYC (e.g. DOB, HPD).
+        data_tests:
+          - unique
+          - not_null
+      - name: agency_name
+        description: Full agency name.
+
+  - name: dim_date
+    description: One row per calendar day, from the oldest request to the last fully captured day.
+    columns:
+      - name: date_day
+        description: The calendar day.
+        data_tests:
+          - unique
+          - not_null

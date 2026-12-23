@@ -153,8 +153,8 @@ INTERMEDIATE int_311__changes: row_hash over business columns; keep a row only i
              differs from the last known hash for that unique_key (= real change log)
 HISTORY      int_311__history (SCD2, incremental model over changes) → valid_from / valid_to
 MARTS        fct_service_request (1 row / request, current)        dim_agency
-             fct_request_status_interval (1 row / request / status) dim_complaint_type
-             fct_daily_backlog (agency × day × age bucket)          dim_location, dim_date
+             fct_request_status_interval (1 row / request / status) dim_date
+             fct_daily_backlog (agency × day × age bucket)
              mon_publisher_rewrites (per day: rewritten vs really changed)
    ▼
 Streamlit dashboard (read-only)
@@ -178,6 +178,13 @@ uses processing time.
 3. **The window overlap**, and why a zero overlap loses rows.
 4. **The grain of `fct_daily_backlog`**, what "open on day D" means using SCD2 intervals, and
    the zombie-request policy (requests open for years that the publisher never refreshes).
+   *Done 2026-12-23.* Albert chose the rule: open on day D = any status except Closed at the **end of
+   D** (midnight New York time), one count per request per day. At his request Claude wrote the model and
+   the remaining policies: Cancel counts as finished; before a request's first captured version,
+   `created_date` / `closed_date` decide (`open_inferred`, 0–5% of a day); requests open more than 365 days
+   are zombies, kept in an `over 1 year` bucket with `is_zombie` (275,538 of 513,206 open on Dec 17, 54%).
+   Dims trimmed: `dim_complaint_type` and `dim_location` dropped, because the source has no extra
+   attributes for them (they stay as degenerate columns on the facts); `dim_agency` and `dim_date` built.
 5. **The SCD2 incremental model**: the `valid_from` timestamp choice, and the interval logic that
    produces status durations.
 6. **The baseline decision** (how far back to load closed requests), written as an ADR.

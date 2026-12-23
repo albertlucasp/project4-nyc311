@@ -123,8 +123,16 @@ market baseline to beat; production patterns from Albert's day job (reference on
   71974426712493824163898389) → `make extract D=2026-12-10` → `dbt build` → same fingerprint = pass; ask his prediction first (rows gained;
   which model drops them = `int_311__changes`). Why after the pull: the watermark is `max(_run_id)`, so a local run newer than unpulled
   GitHub runs would hide them if it added any version (the full-rebuild test catches it; fix `--full-refresh`). Teach "late-arriving runs"
-  from that after the drill. (3) Sat 5: dims + `fct_daily_backlog` (TODO #4 grain + zombie policy is his). Parked for Sat 5:
-  `fct_service_request` could become `select * from int_311__history where is_current` (one definition of current; drops the 19.6 s window).
+  from that after the drill. Parked: `fct_service_request` could become `select * from int_311__history where is_current`
+  (one definition of current; drops the 19.6 s window).
+  **Sat 5 analytics, same day (2026-12-23):** Albert chose the backlog rule (open = not Closed at END of day D, NYC midnight; "rule B")
+  and was then "so tired of this analytics part", so **Claude wrote the rest at his request**: `fct_daily_backlog` (Cancel = finished;
+  `open_inferred` from created/closed dates before the first captured version; zombie = open > 365 d, kept as `over 1 year`),
+  `mon_publisher_rewrites` (Q4; Dec 13+ only 3–7% of rewrites are real changes), `dim_agency`, `dim_date` (complaint/location dims dropped
+  as degenerate; recorded in the design), yml, a unit test (verified to fail when Cancel counts as open or the inferred part is removed),
+  singular tests incl. **reconciliation** (last-day backlog 513,206 = open tickets in `fct_service_request`), and `scripts/questions/q1–q4`.
+  `dbt build` 55/55 in 43 s. Not committed yet. **Explain-back owed (short):** why end-of-day, why zombies are kept, what open_inferred is.
+  Still open for Sat 5: freshness + source-contract tests and the "new upstream column" drill.
 
 **Before the first `git push` to GitHub (needed for the Actions capture). The repo will be PUBLIC (Albert, 2026-12-05):**
 - [x] Day-job wording: keep the generic line in the design ("production patterns from my day job, reference only").

@@ -22,3 +22,24 @@ unit_tests:
         - {unique_key: 'H', status: 'Closed', status_from: '2026-12-01 02:00:00+00', status_to: '2026-12-02 02:00:00+00', versions: 1}
         - {unique_key: 'H', status: 'Assigned', status_from: '2026-12-02 02:00:00+00', status_to: '2026-12-03 02:00:00+00', versions: 1}
         - {unique_key: 'H', status: 'Closed', status_from: '2026-12-03 02:00:00+00', status_to: null, versions: 1}
+
+  - name: backlog_counts_end_of_day_open_requests
+    description: >
+      Days are Dec 15 and Dec 16 (logical dates Dec 15-17). K1 is In Progress until Dec 16 15:00Z,
+      so it is open at the end of Dec 15 only. K2 is a zombie (created 2024), open both days.
+      K3 was created and closed before we first captured it, so Dec 15 counts it as inferred.
+      K4 is Cancel, which counts as finished.
+    model: fct_daily_backlog
+    given:
+      - input: ref('int_311__history')
+        rows:
+          - {unique_key: 'K1', agency: 'DOT', status: 'In Progress', created_date: '2026-12-14 10:00:00', closed_date: null, valid_from: '2026-12-15 12:00:00+00', valid_to: '2026-12-16 15:00:00+00', _run_id: '20261215T120000Z', _logical_date: '2026-12-15'}
+          - {unique_key: 'K1', agency: 'DOT', status: 'Closed', created_date: '2026-12-14 10:00:00', closed_date: '2026-12-16 09:00:00', valid_from: '2026-12-16 15:00:00+00', valid_to: null, _run_id: '20261216T150000Z', _logical_date: '2026-12-16'}
+          - {unique_key: 'K2', agency: 'HPD', status: 'In Progress', created_date: '2024-01-10 08:00:00', closed_date: null, valid_from: '2026-12-15 03:00:00+00', valid_to: null, _run_id: '20261215T030000Z', _logical_date: '2026-12-15'}
+          - {unique_key: 'K3', agency: 'DOT', status: 'Closed', created_date: '2026-12-15 20:00:00', closed_date: '2026-12-16 20:00:00', valid_from: '2026-12-17 02:00:00+00', valid_to: null, _run_id: '20261217T020000Z', _logical_date: '2026-12-17'}
+          - {unique_key: 'K4', agency: 'DOT', status: 'Cancel', created_date: '2026-12-14 09:00:00', closed_date: null, valid_from: '2026-12-15 01:00:00+00', valid_to: null, _run_id: '20261215T010000Z', _logical_date: '2026-12-15'}
+    expect:
+      rows:
+        - {snapshot_date: '2026-12-15', agency: 'DOT', age_bucket: '0-7 days', is_zombie: false, open_requests: 2, open_inferred: 1}
+        - {snapshot_date: '2026-12-15', agency: 'HPD', age_bucket: 'over 1 year', is_zombie: true, open_requests: 1, open_inferred: 0}
+        - {snapshot_date: '2026-12-16', agency: 'HPD', age_bucket: 'over 1 year', is_zombie: true, open_requests: 1, open_inferred: 0}

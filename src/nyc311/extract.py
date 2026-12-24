@@ -13,6 +13,7 @@ import httpx
 
 from nyc311.config import PAGE_SIZE, OVERLAP
 from nyc311.fetch import fetch_pages
+from nyc311.source_contract import check_source_contract
 from nyc311.window import capture_window
 from nyc311.writer import write_parquet, write_receipt
 import logging
@@ -39,6 +40,7 @@ def run_extract(logical_date: date, out_root: Path = RAW_ROOT, page_size: int = 
     logger.info(f"capture {logical_date}: window{lower:%Y-%m-%dT%H:%M} to {upper:%Y-%m-%dT%H:%M}")
 
     with httpx.Client(headers={"X-App-Token": token}, timeout=300) as client:
+        check_source_contract(client)  # stops the run BEFORE anything is written if our columns changed upstream
         pages = fetch_pages(client, lower, upper, page_size)
         rows, page_count = write_parquet(
             pages,

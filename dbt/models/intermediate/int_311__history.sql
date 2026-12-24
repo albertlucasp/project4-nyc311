@@ -1,4 +1,4 @@
--- SCD2 history of every NYC 311 request, built incrementally (the CV of each ticket).
+-- SCD2 history of every NYC 311 request, built incrementally.
 -- Grain: one row per version of a ticket (unique_key, _run_id), with the interval it was true.
 -- valid_from = the portal's re-write time of the first capture showing this version
 --              (the real change happened at or before it).

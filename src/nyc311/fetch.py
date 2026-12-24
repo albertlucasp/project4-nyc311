@@ -26,8 +26,6 @@ def _is_temporary(error: BaseException) -> bool:
     else:
         return False
 
-
-
 MAX_ATTEMPTS = 6  # one first try + up to 5 retries
 
 

@@ -132,7 +132,18 @@ market baseline to beat; production patterns from Albert's day job (reference on
   as degenerate; recorded in the design), yml, a unit test (verified to fail when Cancel counts as open or the inferred part is removed),
   singular tests incl. **reconciliation** (last-day backlog 513,206 = open tickets in `fct_service_request`), and `scripts/questions/q1–q4`.
   `dbt build` 55/55 in 43 s. Not committed yet. **Explain-back owed (short):** why end-of-day, why zombies are kept, what open_inferred is.
-  Still open for Sat 5: freshness + source-contract tests and the "new upstream column" drill.
+  Still open for Sat 5: freshness + source-contract tests and the "new upstream column" drill. Committed as `eb3f212`.
+  **2026-12-24 (Thu):** Sat 5 quality items done. **Freshness** on `raw.nyc311_nightly` (Albert: `loaded_at_field` =
+  `cast(_extracted_at as timestamptz)`, warn 7 d / error 21 d; "error must fire before GitHub's 30-day deletion" needed 4 tries, landed via
+  "missed Saturdays" + expiry-date framing; run `dbt source freshness`, PASS at 5.6 d). **Source contract:** the capture asks for exactly
+  43 columns, so raw can never show a new upstream column and `assert_sources_311_schemas` only checks our own writer. New
+  `src/nyc311/source_contract.py`: `compare_columns` (Albert: set differences, ignores `:`-names + `location`) + `check_source_contract`
+  (Albert started, Claude finished at his request: metadata `columns[].fieldName`, missing → RuntimeError, new → WARNING; no try/except on
+  purpose), called first inside the client block in `extract.py`. `tests/test_source_contract.py` (Claude) = the "new upstream column"
+  drill with a fake API; verified to fail if "missing" only warns. `make test` 24 passed. **Next:** after push, read the next nightly log
+  for "source contract OK" (`gh run view --log`).
+  **Sat 2026-12-26 skipped (Albert); next session 2027-01-02.** One `make pull-raw` then brings both weeks (artifacts live 30 days;
+  the oldest unpulled, Dec 19, expires ~2027-01-18, so pull before then).
 
 **Before the first `git push` to GitHub (needed for the Actions capture). The repo will be PUBLIC (Albert, 2026-12-05):**
 - [x] Day-job wording: keep the generic line in the design ("production patterns from my day job, reference only").

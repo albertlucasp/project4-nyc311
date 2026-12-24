@@ -46,9 +46,6 @@ def place(downloaded: Path, raw_root: Path = RAW_ROOT) -> tuple[int, int]:
         run_dir = receipt.parent  # .../extract_date=2026-12-10/run_id=20261212T063359Z
         dest = raw_root / run_dir.parent.name / run_dir.name  # data/raw/nyc311/extract_date=.../run_id=...
 
-        # TODO(human): the write-once guard (2-3 lines). If `dest` already exists: count it as skipped,
-        #   log it, and go on to the next receipt WITHOUT touching anything.
-        # Check: tests/test_pull_raw.py::test_place_never_overwrites
         if dest.exists():
             skipped += 1
             logger.info(f"skipped {dest.parent.name}/{dest.name} (already on disk)")
@@ -65,7 +62,7 @@ def main() -> int:
     artifacts = list_artifacts()
     logger.info(f"{len(artifacts)} artifacts on GitHub")
     moved = skipped = 0
-    with tempfile.TemporaryDirectory() as tmp:  # deleted automatically at the end
+    with tempfile.TemporaryDirectory() as tmp: 
         for artifact in artifacts:
             into = Path(tmp) / str(artifact["id"])
             download(artifact, into)
